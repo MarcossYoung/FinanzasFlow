@@ -227,7 +227,7 @@ public class LedgerIngestionService {
         return new InvoiceCreateRequest(
                 null, title, (long) lineItems.size(), extraction.issueDate(), extraction.dueDate(),
                 extraction.dueDate(), null, extraction.description(), extraction.amount(), null,
-                null, extraction.phone(), customer.getId(), lineItems
+                extraction.amount(), extraction.phone(), customer.getId(), lineItems
         );
     }
 
