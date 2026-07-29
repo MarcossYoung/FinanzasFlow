@@ -186,6 +186,11 @@ export default function Finance() {
 					<StatCard title='Gastos Operativos' value={financeData.tExp} borderColor='#ff7675' />
 					<StatCard title='Ganancia Neta' value={financeData.netProfit}  borderColor='#6c5ce7' />
 				</div>
+				{/* Row 3: Burn Rate — gasto mensualizado, bruto y neto */}
+				<div className='kpi-grid finance-kpi-row'>
+					<StatCard title='Burn Rate Bruto (mensual)' value={financeData.grossBurnRate} borderColor='#d63031' />
+					<StatCard title='Burn Rate Neto (mensual)' value={financeData.netBurnRate} borderColor='#e17055' />
+				</div>
 			</div>
 
 			{/* AI Insight Card */}
