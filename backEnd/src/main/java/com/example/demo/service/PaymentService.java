@@ -88,7 +88,7 @@ public class PaymentService {
 
         Map uploadResult = cloudinary.uploader().upload(
                 file.getBytes(),
-                ObjectUtils.asMap("folder", "muebles/comprobantes", "resource_type", "auto")
+                ObjectUtils.asMap("folder", "finanzasflow/comprobantes", "resource_type", "auto")
         );
         String secureUrl = (String) uploadResult.get("secure_url");
 

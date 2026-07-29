@@ -2,7 +2,7 @@
 
 FinanzasFlow is a B2B financial workspace for managing invoices, customers, collections follow-up, payments, costs, finance dashboards, and AI-assisted business analysis.
 
-The project is in the middle of a domain cleanup from the old furniture workflow. The frontend has been converted to the FinanzasFlow invoice/cobranzas experience; the backend compiles and exposes invoice-compatible routes, while some backend inventory cleanup remains tracked in `FinanzasFlow.md`.
+The distributor-domain cleanup is complete: invoices, costs, payments, and collections follow-up now use FinanzasFlow terminology across the backend and frontend.
 
 ## What It Does
 
@@ -29,9 +29,7 @@ The project is in the middle of a domain cleanup from the old furniture workflow
 
 ```text
 backEnd/                  Spring Boot API
-frontEnd/muebles_workflow React frontend app, package name finanzas-flow
-FinanzasFlow.md           Cleanup/status plan for the domain migration
-refactorplan.md           Earlier backend refactor notes
+frontEnd/workflow         React frontend app, package name finanzas-flow
 ```
 
 ## Run Locally
@@ -55,7 +53,7 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-21'
 ### Frontend
 
 ```bash
-cd frontEnd/muebles_workflow
+cd frontEnd/workflow
 npm install
 npm.cmd start
 ```
@@ -126,6 +124,5 @@ https://finanzasflow-production.up.railway.app
 
 ## Notes
 
-- The backend still maps invoice endpoints under both `/api/invoices` and legacy `/api/products` for compatibility.
-- The frontend now uses `/api/invoices`.
-- Inventory and product-template backend removal is still pending unless completed separately.
+- The backend maps invoice endpoints under `/api/invoices`.
+- The frontend uses `/api/invoices`.

@@ -3,7 +3,7 @@ package com.example.demo.dto;
 import com.example.demo.model.Invoice;
 import com.example.demo.model.Status;
 import com.example.demo.model.PaymentStatus;
-import com.example.demo.model.WorkOrder;
+import com.example.demo.model.OrderTracking;
 import com.example.demo.model.OrderPayments;
 
 import java.math.BigDecimal;
@@ -22,8 +22,8 @@ public record InvoiceResponse(
         String notas,
         BigDecimal precio,
         Long ownerId,
-        Long workOrderId,
-        Status workOrderStatus,
+        Long orderTrackingId,
+        Status orderTrackingStatus,
         PaymentStatus pagoStatus,
         BigDecimal totalPaid,
         BigDecimal depositPaid,
@@ -36,7 +36,7 @@ public record InvoiceResponse(
 ) {
 
     public static InvoiceResponse from(Invoice p) {
-        WorkOrder wo = p.getWorkOrder();
+        OrderTracking tracking = p.getOrderTracking();
 
         BigDecimal totalPaid = BigDecimal.ZERO;
         BigDecimal depositPaid = BigDecimal.ZERO;
@@ -54,9 +54,9 @@ public record InvoiceResponse(
         }
 
         BigDecimal daysLate = null;
-        if (wo != null && wo.getUpdateAt() != null && wo.getStatus() == Status.EN_DISPUTA) {
+        if (tracking != null && tracking.getUpdateAt() != null && tracking.getStatus() == Status.EN_DISPUTA) {
             daysLate = BigDecimal.valueOf(ChronoUnit.DAYS.between(
-                    wo.getUpdateAt(),
+                    tracking.getUpdateAt(),
                     java.time.LocalDateTime.now()
             ));
         }
@@ -78,8 +78,8 @@ public record InvoiceResponse(
                 p.getNotas(),
                 p.getPrecio(),
                 p.getOwner() != null ? p.getOwner().getId() : null,
-                wo != null ? wo.getId() : null,
-                wo != null ? wo.getStatus() : null,
+                tracking != null ? tracking.getId() : null,
+                tracking != null ? tracking.getStatus() : null,
                 p.getPagoStatus(),
                 totalPaid,
                 depositPaid,

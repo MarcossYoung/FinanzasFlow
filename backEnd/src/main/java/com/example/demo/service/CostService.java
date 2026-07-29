@@ -60,7 +60,7 @@ public class CostService {
         cost.setDate(request.date() != null ? request.date() : LocalDate.now());
         cost.setAmount(request.amount());
         cost.setReason(request.reason());
-        cost.setCostType(request.costType() != null ? request.costType() : CostType.MATERIAL);
+        cost.setCostType(request.costType() != null ? request.costType() : CostType.INVENTORY);
         cost.setFrequency(request.frequency() != null ? request.frequency() : PaymentFrequency.ONE_TIME);
         cost.setCreatedAt(LocalDateTime.now());
         cost.setTenant(tenant);

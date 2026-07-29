@@ -2,7 +2,7 @@ package com.example.demo.repository;
 
 
 import com.example.demo.model.Status;
-import com.example.demo.model.WorkOrder;
+import com.example.demo.model.OrderTracking;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,32 +13,32 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface WorkOrderRepo extends JpaRepository<WorkOrder, Long> {
+public interface OrderTrackingRepo extends JpaRepository<OrderTracking, Long> {
     @Query("""
     SELECT w 
-    FROM WorkOrder w 
+    FROM OrderTracking w 
     JOIN FETCH w.invoice p
     WHERE w.status = :status
 """)
-    List<WorkOrder> findByStatus(@Param("status") Status status);
+    List<OrderTracking> findByStatus(@Param("status") Status status);
 
     @Query("""
     SELECT w
-    FROM WorkOrder w
+    FROM OrderTracking w
     JOIN FETCH w.invoice p
     WHERE p.tenant.id = :tenantId
     AND w.status = :status
 """)
-    List<WorkOrder> findByTenantIdAndStatus(@Param("tenantId") Long tenantId, @Param("status") Status status);
+    List<OrderTracking> findByTenantIdAndStatus(@Param("tenantId") Long tenantId, @Param("status") Status status);
 
-    Optional<WorkOrder> findByInvoice_Id(Long invoiceId);
+    Optional<OrderTracking> findByInvoice_Id(Long invoiceId);
 
-    Optional<WorkOrder> findByIdAndInvoice_Tenant_Id(Long id, Long tenantId);
+    Optional<OrderTracking> findByIdAndInvoice_Tenant_Id(Long id, Long tenantId);
 
 
     @Query("""
     SELECT COUNT(w)
-    FROM WorkOrder w
+    FROM OrderTracking w
     JOIN w.invoice p
     WHERE p.fechaEntrega BETWEEN :today AND :endOfWeek
 """)
@@ -46,7 +46,7 @@ public interface WorkOrderRepo extends JpaRepository<WorkOrder, Long> {
 
     @Query("""
     SELECT COUNT(w)
-    FROM WorkOrder w
+    FROM OrderTracking w
     JOIN w.invoice p
     WHERE p.tenant.id = :tenantId
     AND p.fechaEntrega BETWEEN :today AND :endOfWeek
@@ -57,7 +57,7 @@ public interface WorkOrderRepo extends JpaRepository<WorkOrder, Long> {
 
     @Query("""
     SELECT w.status, COUNT(w)
-    FROM WorkOrder w
+    FROM OrderTracking w
     JOIN w.invoice p
     WHERE p.tenant.id = :tenantId
     GROUP BY w.status

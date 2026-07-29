@@ -6,13 +6,13 @@ import com.example.demo.model.Invoice;
 import com.example.demo.model.PaymentStatus;
 import com.example.demo.model.Status;
 import com.example.demo.model.Tenant;
-import com.example.demo.model.WorkOrder;
+import com.example.demo.model.OrderTracking;
 import com.example.demo.repository.CustomerRepo;
 import com.example.demo.repository.InvoiceRepo;
 import com.example.demo.repository.PaymentRepo;
 import com.example.demo.repository.TenantRepo;
 import com.example.demo.repository.UserRepo;
-import com.example.demo.repository.WorkOrderRepo;
+import com.example.demo.repository.OrderTrackingRepo;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 class InvoiceServiceTest {
 
     private final InvoiceRepo invoiceRepo = mock(InvoiceRepo.class);
-    private final WorkOrderRepo workOrderRepo = mock(WorkOrderRepo.class);
+    private final OrderTrackingRepo orderTrackingRepo = mock(OrderTrackingRepo.class);
     private final AppUserService userService = mock(AppUserService.class);
     private final PaymentRepo paymentRepo = mock(PaymentRepo.class);
     private final CustomerRepo customerRepo = mock(CustomerRepo.class);
@@ -39,7 +39,7 @@ class InvoiceServiceTest {
     private final ActivityLogService activityLogService = mock(ActivityLogService.class);
 
     private final InvoiceService service = new InvoiceService(
-            invoiceRepo, workOrderRepo, userService, paymentRepo,
+            invoiceRepo, orderTrackingRepo, userService, paymentRepo,
             customerRepo, tenantRepo, userRepo, activityLogService);
 
     @Test
@@ -50,9 +50,9 @@ class InvoiceServiceTest {
 
         service.createForTenant(minimalRequest(), 1L, 2L);
 
-        ArgumentCaptor<WorkOrder> workOrderCaptor = ArgumentCaptor.forClass(WorkOrder.class);
-        verify(workOrderRepo).save(workOrderCaptor.capture());
-        assertEquals(Status.EN_GESTION, workOrderCaptor.getValue().getStatus());
+        ArgumentCaptor<OrderTracking> orderTrackingCaptor = ArgumentCaptor.forClass(OrderTracking.class);
+        verify(orderTrackingRepo).save(orderTrackingCaptor.capture());
+        assertEquals(Status.EN_GESTION, orderTrackingCaptor.getValue().getStatus());
 
         ArgumentCaptor<Invoice> invoiceCaptor = ArgumentCaptor.forClass(Invoice.class);
         verify(invoiceRepo).save(invoiceCaptor.capture());
@@ -67,9 +67,9 @@ class InvoiceServiceTest {
 
         service.createForTenant(minimalRequest(), 1L, 2L, Status.CERRADO, PaymentStatus.PAGADO);
 
-        ArgumentCaptor<WorkOrder> workOrderCaptor = ArgumentCaptor.forClass(WorkOrder.class);
-        verify(workOrderRepo).save(workOrderCaptor.capture());
-        assertEquals(Status.CERRADO, workOrderCaptor.getValue().getStatus());
+        ArgumentCaptor<OrderTracking> orderTrackingCaptor = ArgumentCaptor.forClass(OrderTracking.class);
+        verify(orderTrackingRepo).save(orderTrackingCaptor.capture());
+        assertEquals(Status.CERRADO, orderTrackingCaptor.getValue().getStatus());
 
         ArgumentCaptor<Invoice> invoiceCaptor = ArgumentCaptor.forClass(Invoice.class);
         verify(invoiceRepo).save(invoiceCaptor.capture());
@@ -97,7 +97,7 @@ class InvoiceServiceTest {
             invoice.setId(10L);
             return invoice;
         });
-        when(workOrderRepo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(orderTrackingRepo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     private InvoiceCreateRequest minimalRequest() {

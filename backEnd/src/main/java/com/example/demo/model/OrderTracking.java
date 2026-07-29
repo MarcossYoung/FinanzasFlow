@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
 @Entity
 @Getter
 @Setter
-@Table(name = "work_orders", indexes = {@Index(columnList = "status")})
-public class WorkOrder {
+@Table(name = "order_tracking", indexes = {@Index(columnList = "status")})
+public class OrderTracking {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

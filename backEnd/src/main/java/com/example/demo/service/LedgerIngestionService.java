@@ -237,7 +237,7 @@ public class LedgerIngestionService {
         if (reason.length() > 255) reason = reason.substring(0, 255);
         return new CostCreateRequest(
                 extraction.issueDate() != null ? extraction.issueDate() : LocalDate.now(),
-                extraction.amount(), reason, CostType.MATERIAL, PaymentFrequency.ONE_TIME
+                extraction.amount(), reason, CostType.INVENTORY, PaymentFrequency.ONE_TIME
         );
     }
 

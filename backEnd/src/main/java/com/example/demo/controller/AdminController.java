@@ -8,7 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.example.demo.repository.UserRepo;
 import com.example.demo.service.AppUserService;
 import com.example.demo.service.InvoiceService;
-import com.example.demo.service.WorkOrderService;
+import com.example.demo.service.OrderTrackingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +37,7 @@ public class AdminController {
     private InvoiceService InvoiceService;
 
     @Autowired
-    private WorkOrderService workOrderService;
+    private OrderTrackingService orderTrackingService;
 
 
 
@@ -133,15 +133,15 @@ public class AdminController {
         long totalOrders = InvoiceService.countOrders();
 
         // === 3. Finished Orders ===
-        long finishedOrders = workOrderService.countByTypeForTenant(Status.CERRADO, tenantId);
+        long finishedOrders = orderTrackingService.countByTypeForTenant(Status.CERRADO, tenantId);
 
         // === 4. Due This Week ===
         LocalDate today = LocalDate.now();
         LocalDate endOfWeek = today.plusDays(7);
-        long dueThisWeek = workOrderService.countDueBetweenForTenant(tenantId, today, endOfWeek);
+        long dueThisWeek = orderTrackingService.countDueBetweenForTenant(tenantId, today, endOfWeek);
 
         // === 5. Orders by Status ===
-        Map<String, Long> ordersByStatus = workOrderService.countOrdersByStatusForTenant(tenantId);
+        Map<String, Long> ordersByStatus = orderTrackingService.countOrdersByStatusForTenant(tenantId);
 
 
         // === 7. Top Products ===

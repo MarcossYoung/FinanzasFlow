@@ -9,7 +9,7 @@ import LedgerAttachInput from '../components/LedgerAttachInput';
 
 const COST_TYPES = [
 	{value: 'RENT', label: 'Alquiler'},
-	{value: 'MATERIAL', label: 'Materiales'},
+	{value: 'INVENTORY', label: 'Inventario'},
 	{value: 'SALARY', label: 'Salarios'},
 	{value: 'TAX', label: 'Impuestos'},
 	{value: 'ADS', label: 'Anuncios'},

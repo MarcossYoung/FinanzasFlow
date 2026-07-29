@@ -8,7 +8,7 @@ import com.example.demo.model.Invoice;
 import com.example.demo.service.AppUserService;
 import com.example.demo.service.FileStorageService;
 import com.example.demo.service.InvoiceService;
-import com.example.demo.service.WorkOrderService;
+import com.example.demo.service.OrderTrackingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -41,7 +41,7 @@ public class InvoiceController {
     private AppUserService userService;
 
     @Autowired
-    private WorkOrderService workOrderService;
+    private OrderTrackingService orderTrackingService;
 
 
     @GetMapping
@@ -156,7 +156,7 @@ public class InvoiceController {
     @GetMapping("/filter")
     public ResponseEntity<Page<InvoiceResponse>> filterProducts(
             @RequestParam(required = false) String titulo,
-            @RequestParam(required = false) String workOrderStatus,
+            @RequestParam(required = false) String orderTrackingStatus,
             @RequestParam(required = false) String from,
             @RequestParam(required = false) String to,
             @RequestParam(defaultValue = "0") int page,
@@ -164,7 +164,7 @@ public class InvoiceController {
     ) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "startDate"));
         return ResponseEntity.ok(InvoiceService.searchWithFilters(
-                titulo, workOrderStatus, from, to, pageable));
+                titulo, orderTrackingStatus, from, to, pageable));
     }
 
 

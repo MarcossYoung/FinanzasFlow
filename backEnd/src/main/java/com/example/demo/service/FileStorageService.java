@@ -19,7 +19,7 @@ public class FileStorageService {
         if (cloudinary == null) throw new IllegalStateException("Cloudinary not configured (check env vars)");
         Map uploadResult = cloudinary.uploader().upload(
                 file.getBytes(),
-                ObjectUtils.asMap("folder", "muebles/productos")
+                ObjectUtils.asMap("folder", "finanzasflow/invoices")
         );
         return (String) uploadResult.get("secure_url");
     }
