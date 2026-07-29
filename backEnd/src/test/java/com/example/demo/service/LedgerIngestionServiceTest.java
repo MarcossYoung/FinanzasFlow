@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.InvoiceCreateRequest;
 import com.example.demo.dto.LedgerExtraction;
 import com.example.demo.dto.LedgerIngestionResult;
 import com.example.demo.dto.LedgerLineItemExtraction;
@@ -185,7 +186,9 @@ class LedgerIngestionServiceTest {
 
         service.finalizeDirection(pending, 2L, LedgerDirection.COBRO);
 
-        verify(invoiceService).createForTenant(any(), eq(1L), eq(2L), eq(Status.CERRADO), eq(PaymentStatus.PAGADO));
+        ArgumentCaptor<InvoiceCreateRequest> requestCaptor = ArgumentCaptor.forClass(InvoiceCreateRequest.class);
+        verify(invoiceService).createForTenant(requestCaptor.capture(), eq(1L), eq(2L), eq(Status.CERRADO), eq(PaymentStatus.PAGADO));
+        assertEquals(new BigDecimal("1000.00"), requestCaptor.getValue().amount());
     }
 
     @Test
