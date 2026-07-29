@@ -24,7 +24,7 @@ class CostResponseDtoTest {
         cost.setDate(date);
         cost.setAmount(new BigDecimal("123.45"));
         cost.setReason("Materials");
-        cost.setCostType(CostType.MATERIAL);
+        cost.setCostType(CostType.INVENTORY);
         cost.setFrequency(PaymentFrequency.ONE_TIME);
         cost.setCreatedAt(createdAt);
         cost.setTenant(tenant);
@@ -35,7 +35,7 @@ class CostResponseDtoTest {
         assertEquals(date, dto.date());
         assertEquals(new BigDecimal("123.45"), dto.amount());
         assertEquals("Materials", dto.reason());
-        assertEquals(CostType.MATERIAL, dto.costType());
+        assertEquals(CostType.INVENTORY, dto.costType());
         assertEquals(PaymentFrequency.ONE_TIME, dto.frequency());
         assertEquals(createdAt, dto.createdAt());
     }

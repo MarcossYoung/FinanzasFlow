@@ -55,14 +55,14 @@ export default function InvoiceDetail() {
 	}, [invoiceId]);
 
 	const updateStatus = async (status) => {
-		if (!invoice?.workOrderId) return;
+		if (!invoice?.orderTrackingId) return;
 		try {
 			await axios.put(
-				`${BASE_URL}/api/workorders/${invoice.workOrderId}/status`,
+				`${BASE_URL}/api/order-tracking/${invoice.orderTrackingId}/status`,
 				null,
 				{params: {status}, headers: authHeaders()},
 			);
-			setInvoice((prev) => ({...prev, workOrderStatus: status}));
+			setInvoice((prev) => ({...prev, orderTrackingStatus: status}));
 		} catch (err) {
 			console.error(err);
 			alert('No se pudo actualizar el estado.');
@@ -109,8 +109,8 @@ export default function InvoiceDetail() {
 					{invoice.titulo && <p className='invoice-detail-subtitle'>{invoice.titulo}</p>}
 				</div>
 				<div className='invoice-hero-right'>
-					<span className={`status-badge status-${(invoice.workOrderStatus || 'EN_GESTION').toLowerCase().replace(/_/g, '-')}`}>
-						{STATUS_LABELS[invoice.workOrderStatus] ?? invoice.workOrderStatus ?? 'En gestión'}
+					<span className={`status-badge status-${(invoice.orderTrackingStatus || 'EN_GESTION').toLowerCase().replace(/_/g, '-')}`}>
+						{STATUS_LABELS[invoice.orderTrackingStatus] ?? invoice.orderTrackingStatus ?? 'En gestión'}
 					</span>
 					{canEdit && (
 						<button className='btn-pill' onClick={() => navigate(`/invoices/${invoiceId}/edit`)}>
@@ -158,9 +158,9 @@ export default function InvoiceDetail() {
 				<h3 className='card-section-title'>Gestión de cobranza</h3>
 				<label className='invoice-field-label'>Estado</label>
 				<select
-					value={invoice.workOrderStatus || 'EN_GESTION'}
+					value={invoice.orderTrackingStatus || 'EN_GESTION'}
 					onChange={(e) => updateStatus(e.target.value)}
-					disabled={!canEdit || !invoice.workOrderId}
+					disabled={!canEdit || !invoice.orderTrackingId}
 					className='invoice-detail-status-select'
 				>
 					{INVOICE_STATUS_OPTIONS.map((status) => (

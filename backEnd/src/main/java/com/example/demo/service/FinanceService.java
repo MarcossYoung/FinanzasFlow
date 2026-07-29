@@ -12,7 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -81,6 +83,12 @@ public class FinanceService {
         BigDecimal grossProfit = tInc;
         BigDecimal netProfit = tInc.subtract(tExp);
 
+        long rangeDays = ChronoUnit.DAYS.between(from, to) + 1;
+        BigDecimal monthsInRange = BigDecimal.valueOf(rangeDays)
+                .divide(BigDecimal.valueOf(30), 10, RoundingMode.HALF_UP);
+        BigDecimal grossBurnRate = tExp.divide(monthsInRange, 2, RoundingMode.HALF_UP);
+        BigDecimal netBurnRate = tExp.subtract(tInc).divide(monthsInRange, 2, RoundingMode.HALF_UP);
+
         return new FinanceDashboardResponse(
                 from,
                 to,
@@ -94,7 +102,9 @@ public class FinanceService {
                 grossProfit,
                 netProfit,
                 customerStats,
-                pendienteCobro
+                pendienteCobro,
+                grossBurnRate,
+                netBurnRate
         );
     }
 

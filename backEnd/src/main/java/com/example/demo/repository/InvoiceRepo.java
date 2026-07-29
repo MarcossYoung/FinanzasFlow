@@ -76,27 +76,27 @@ public interface InvoiceRepo extends JpaRepository<Invoice, Long> {
    @Query("""
                SELECT w.status, COUNT(p)
                FROM Invoice p
-               JOIN WorkOrder w ON w.invoice = p
+               JOIN OrderTracking w ON w.invoice = p
                GROUP BY w.status""")
    List<Object[]> findTopOrders();
 
    @Query("""
                SELECT w.status, COUNT(p)
                FROM Invoice p
-               JOIN WorkOrder w ON w.invoice = p
+               JOIN OrderTracking w ON w.invoice = p
                WHERE p.tenant.id = :tenantId
                GROUP BY w.status""")
    List<Object[]> findTopOrdersByTenant(@Param("tenantId") Long tenantId);
 
 
-   List<Invoice> findByWorkOrderStatus(Status status);
+   List<Invoice> findByOrderTrackingStatus(Status status);
 
-   List<Invoice> findTop200ByWorkOrderStatusAndTenant_IdOrderByIdDesc(Status status, Long tenantId);
+   List<Invoice> findTop200ByOrderTrackingStatusAndTenant_IdOrderByIdDesc(Status status, Long tenantId);
 
    @Query("""
            SELECT p FROM Invoice p
            LEFT JOIN FETCH p.customer c
-           LEFT JOIN FETCH p.workOrder wo
+           LEFT JOIN FETCH p.orderTracking wo
            WHERE p.tenant.id = :tenantId
            AND COALESCE(p.fechaEntrega, p.fechaEstimada) < :today
            AND (wo IS NULL OR wo.status <> com.example.demo.model.Status.CERRADO)
@@ -108,22 +108,22 @@ public interface InvoiceRepo extends JpaRepository<Invoice, Long> {
    );
 
    @Query("""
-           SELECT p FROM Invoice p LEFT JOIN p.workOrder wo
+           SELECT p FROM Invoice p LEFT JOIN p.orderTracking wo
            WHERE (:titulo IS NULL OR LOWER(p.titulo) LIKE LOWER(CONCAT('%', :titulo, '%')))
-           AND (:workOrderStatus IS NULL OR wo.status = :workOrderStatus)
+           AND (:orderTrackingStatus IS NULL OR wo.status = :orderTrackingStatus)
            AND (:from IS NULL OR p.startDate >= :from)
            AND (:to IS NULL OR p.startDate <= :to)
            """)
    Page<Invoice> filterProducts(
            @Param("titulo") String titulo,
-           @Param("workOrderStatus") Status workOrderStatus,
+           @Param("orderTrackingStatus") Status orderTrackingStatus,
            @Param("from") LocalDate from,
            @Param("to") LocalDate to,
            Pageable pageable
    );
 
    @Query("""
-           SELECT p FROM Invoice p LEFT JOIN p.workOrder wo
+           SELECT p FROM Invoice p LEFT JOIN p.orderTracking wo
            WHERE p.tenant.id = :tenantId
            AND (:titulo IS NULL OR LOWER(p.titulo) LIKE LOWER(CONCAT('%', :titulo, '%')))
            AND (:status IS NULL OR wo.status = :status)

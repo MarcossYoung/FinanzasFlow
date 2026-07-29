@@ -86,7 +86,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/users/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users/registro").hasAuthority("SUPER_ADMIN")
                         .requestMatchers("/api/payments", "/api/payments/**").hasAnyAuthority("ADMIN", "GESTOR")
-                        .requestMatchers("/api/workorders", "/api/workorders/**").hasAnyAuthority("ADMIN", "GESTOR")
+                        .requestMatchers("/api/order-tracking", "/api/order-tracking/**").hasAnyAuthority("ADMIN", "GESTOR")
 
                         // Invoice sub-routes that require auth (must come before the products permitAll catch-all)
                         .requestMatchers(HttpMethod.POST, "/api/telegram/webhook").permitAll()

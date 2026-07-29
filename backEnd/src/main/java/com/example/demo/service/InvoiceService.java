@@ -12,7 +12,7 @@ import com.example.demo.repository.PaymentRepo;
 import com.example.demo.repository.InvoiceRepo;
 import com.example.demo.repository.TenantRepo;
 import com.example.demo.repository.UserRepo;
-import com.example.demo.repository.WorkOrderRepo;
+import com.example.demo.repository.OrderTrackingRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 public class InvoiceService {
 
     private final InvoiceRepo InvoiceRepo;
-    private final WorkOrderRepo workOrderRepo;
+    private final OrderTrackingRepo orderTrackingRepo;
     private final AppUserService userService;
     private final PaymentRepo orderPaymentsRepo;
     private final CustomerRepo customerRepo;
@@ -39,7 +39,7 @@ public class InvoiceService {
     private final ActivityLogService activityLogService;
 
     public InvoiceService(InvoiceRepo InvoiceRepo,
-                          WorkOrderRepo workOrderRepo,
+                          OrderTrackingRepo orderTrackingRepo,
                           AppUserService userService,
                           PaymentRepo orderPaymentsRepo,
                           CustomerRepo customerRepo,
@@ -47,7 +47,7 @@ public class InvoiceService {
                           UserRepo userRepo,
                           ActivityLogService activityLogService) {
         this.InvoiceRepo = InvoiceRepo;
-        this.workOrderRepo = workOrderRepo;
+        this.orderTrackingRepo = orderTrackingRepo;
         this.userService = userService;
         this.orderPaymentsRepo = orderPaymentsRepo;
         this.customerRepo = customerRepo;
@@ -78,16 +78,16 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceResponse createForTenant(InvoiceCreateRequest req, Long tenantId, Long ownerId,
-                                           Status initialWorkOrderStatus, PaymentStatus initialPaymentStatus) {
+                                           Status initialOrderTrackingStatus, PaymentStatus initialPaymentStatus) {
         Tenant tenant = tenantRepo.findById(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
         AppUser owner = userRepo.findByIdAndTenant_Id(ownerId, tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Owner does not belong to tenant"));
-        return createInternal(req, tenant, owner, initialWorkOrderStatus, initialPaymentStatus);
+        return createInternal(req, tenant, owner, initialOrderTrackingStatus, initialPaymentStatus);
     }
 
     private InvoiceResponse createInternal(InvoiceCreateRequest req, Tenant tenant, AppUser owner,
-                                           Status initialWorkOrderStatus, PaymentStatus initialPaymentStatus) {
+                                           Status initialOrderTrackingStatus, PaymentStatus initialPaymentStatus) {
         Invoice p = new Invoice();
 
         p.setTitulo(req.titulo());
@@ -115,15 +115,15 @@ public class InvoiceService {
 
         Invoice saved = InvoiceRepo.save(p);
 
-        //WorkOrder Creation
-        WorkOrder wo = new WorkOrder();
-        wo.setInvoice(saved);
-        wo.setStatus(initialWorkOrderStatus != null ? initialWorkOrderStatus : Status.EN_GESTION);
-        wo.setUpdateAt(LocalDateTime.now());
+        // OrderTracking creation
+        OrderTracking tracking = new OrderTracking();
+        tracking.setInvoice(saved);
+        tracking.setStatus(initialOrderTrackingStatus != null ? initialOrderTrackingStatus : Status.EN_GESTION);
+        tracking.setUpdateAt(LocalDateTime.now());
 
-        workOrderRepo.save(wo);
+        orderTrackingRepo.save(tracking);
 
-        saved.setWorkOrder(wo);
+        saved.setOrderTracking(tracking);
 
         // ----- CREATE PAYMENT: DEPOSIT -----
         if (req.amount() != null) {
@@ -210,10 +210,10 @@ public class InvoiceService {
             if (newOwner != null) Invoice.setOwner(newOwner);
         }
 
-        WorkOrder wo = Invoice.getWorkOrder();
-        if (wo != null) {
-            if (dto.getWorkOrderStatus() != null) wo.setStatus(dto.getWorkOrderStatus());
-            wo.setUpdateAt(LocalDateTime.now());
+        OrderTracking tracking = Invoice.getOrderTracking();
+        if (tracking != null) {
+            if (dto.getOrderTrackingStatus() != null) tracking.setStatus(dto.getOrderTrackingStatus());
+            tracking.setUpdateAt(LocalDateTime.now());
         }
     }
 
@@ -265,7 +265,7 @@ public class InvoiceService {
     public boolean delete(Long id) throws ResourceNotFoundException {
         Invoice Invoice = findOwnedInvoice(id);
 
-        workOrderRepo.findByInvoice_Id(id).ifPresent(workOrderRepo::delete);
+        orderTrackingRepo.findByInvoice_Id(id).ifPresent(orderTrackingRepo::delete);
 
         // delete ALL payments for this Invoice (OneToMany)
         List<OrderPayments> payments = orderPaymentsRepo.findAllByInvoice_IdAndTenant_Id(id, currentTenantId());
@@ -315,7 +315,7 @@ public class InvoiceService {
 
     public List<InvoiceResponse> getProductsPastDue() {
         Long tenantId = currentTenantId();
-        List<Invoice> products = InvoiceRepo.findTop200ByWorkOrderStatusAndTenant_IdOrderByIdDesc(Status.EN_DISPUTA, tenantId);
+        List<Invoice> products = InvoiceRepo.findTop200ByOrderTrackingStatusAndTenant_IdOrderByIdDesc(Status.EN_DISPUTA, tenantId);
 
         return products.stream()
                 .map(InvoiceResponse::from)
@@ -324,7 +324,7 @@ public class InvoiceService {
 
     public List<InvoiceResponse> getProductsNotPickedUp(){
         Long tenantId = currentTenantId();
-        List<Invoice> products = InvoiceRepo.findTop200ByWorkOrderStatusAndTenant_IdOrderByIdDesc(Status.PROMETIO_PAGO, tenantId);
+        List<Invoice> products = InvoiceRepo.findTop200ByOrderTrackingStatusAndTenant_IdOrderByIdDesc(Status.PROMETIO_PAGO, tenantId);
 
         return products.stream()
                 .map(InvoiceResponse::from)
@@ -332,12 +332,12 @@ public class InvoiceService {
     }
 
     public Page<InvoiceResponse> searchWithFilters(
-            String titulo, String workOrderStatusStr,
+            String titulo, String orderTrackingStatusStr,
             String from, String to, Pageable pageable) {
 
-        Status workOrderStatus = null;
-        if (workOrderStatusStr != null && !workOrderStatusStr.isBlank()) {
-            try { workOrderStatus = Status.valueOf(workOrderStatusStr.toUpperCase()); } catch (Exception ignored) {}
+        Status orderTrackingStatus = null;
+        if (orderTrackingStatusStr != null && !orderTrackingStatusStr.isBlank()) {
+            try { orderTrackingStatus = Status.valueOf(orderTrackingStatusStr.toUpperCase()); } catch (Exception ignored) {}
         }
 
         LocalDate fromDate = (from != null && !from.isBlank()) ? LocalDate.parse(from) : null;
@@ -347,7 +347,7 @@ public class InvoiceService {
 
         Long tenantId = currentTenantId();
         return InvoiceRepo.filterProductsByTenant(
-                tenantId, tituloParam, workOrderStatus, fromDate, toDate, pageable
+                tenantId, tituloParam, orderTrackingStatus, fromDate, toDate, pageable
         ).map(InvoiceResponse::from);
     }
 

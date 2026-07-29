@@ -85,28 +85,28 @@ export default function InvoicesTable({endpoint, allowManualCreate = false}) {
 	};
 
 	const handleStatusChange = async (invoice, status) => {
-		if (!invoice.workOrderId) {
-			console.warn('Invoice has no linked work order, cannot update status', invoice.id);
-			alert('Esta factura no tiene una orden de trabajo asociada; no se puede cambiar el estado.');
+		if (!invoice.orderTrackingId) {
+			console.warn('Invoice has no linked order tracking record, cannot update status', invoice.id);
+			alert('Esta factura no tiene un registro de seguimiento asociado; no se puede cambiar el estado.');
 			return;
 		}
-		if (status === invoice.workOrderStatus) return;
-		const previousStatus = invoice.workOrderStatus;
+		if (status === invoice.orderTrackingStatus) return;
+		const previousStatus = invoice.orderTrackingStatus;
 		setInvoices((prev) =>
-			prev.map((inv) => (inv.id === invoice.id ? {...inv, workOrderStatus: status} : inv)),
+			prev.map((inv) => (inv.id === invoice.id ? {...inv, orderTrackingStatus: status} : inv)),
 		);
 		setUpdatingStatusId(invoice.id);
 		try {
 			const token = localStorage.getItem('token');
 			await axios.put(
-				`${BASE_URL}/api/workorders/${invoice.workOrderId}/status`,
+				`${BASE_URL}/api/order-tracking/${invoice.orderTrackingId}/status`,
 				null,
 				{params: {status}, headers: {Authorization: `Bearer ${token}`}},
 			);
 		} catch (err) {
 			console.error('Error updating status:', err);
 			setInvoices((prev) =>
-				prev.map((inv) => (inv.id === invoice.id ? {...inv, workOrderStatus: previousStatus} : inv)),
+				prev.map((inv) => (inv.id === invoice.id ? {...inv, orderTrackingStatus: previousStatus} : inv)),
 			);
 			alert('No se pudo actualizar el estado.');
 		} finally {
@@ -115,10 +115,10 @@ export default function InvoicesTable({endpoint, allowManualCreate = false}) {
 	};
 
 	const getRowClass = (status) => {
-		if (status === 'CERRADO') return 'row-entregado';
+		if (status === 'CERRADO') return 'row-cerrado';
 		if (status === 'CANCELADO' || status === 'EN_DISPUTA' || status === 'INCOBRABLE') return 'row-atrasado';
-		if (status === 'PROMETIO_PAGO') return 'row-terminado';
-		return 'row-produccion';
+		if (status === 'PROMETIO_PAGO') return 'row-prometio-pago';
+		return 'row-en-gestion';
 	};
 
 	return (
@@ -149,7 +149,7 @@ export default function InvoicesTable({endpoint, allowManualCreate = false}) {
 						</tr></thead>
 						<tbody>
 							{invoices.length > 0 ? invoices.map((invoice) => (
-								<tr key={invoice.id} className={getRowClass(invoice.workOrderStatus)} onClick={() => navigate(`/invoices/${invoice.id}`)}>
+								<tr key={invoice.id} className={getRowClass(invoice.orderTrackingStatus)} onClick={() => navigate(`/invoices/${invoice.id}`)}>
 									<td data-label='Id' className='inv-id-cell'>{invoice.id}</td>
 									<td data-label='Titulo' className='truncate'><strong>{invoice.titulo}</strong></td>
 									<td data-label='Cliente'>{invoice.customerName || '-'}</td>
@@ -158,21 +158,21 @@ export default function InvoicesTable({endpoint, allowManualCreate = false}) {
 									<td data-label='Estado' className='inv-status-cell' onClick={(e) => e.stopPropagation()}>
 										{canEdit ? (
 											<select
-												className={`status-select status-${(invoice.workOrderStatus || 'EN_GESTION').toLowerCase().replace(/_/g, '-')}`}
-												value={invoice.workOrderStatus || 'EN_GESTION'}
+												className={`status-select status-${(invoice.orderTrackingStatus || 'EN_GESTION').toLowerCase().replace(/_/g, '-')}`}
+												value={invoice.orderTrackingStatus || 'EN_GESTION'}
 												disabled={updatingStatusId === invoice.id}
 												onChange={(e) => handleStatusChange(invoice, e.target.value)}
 											>
-												{!INVOICE_STATUS_OPTIONS.some((opt) => opt.value === invoice.workOrderStatus) && (
-													<option value={invoice.workOrderStatus}>{statusLabel(invoice.workOrderStatus)}</option>
+												{!INVOICE_STATUS_OPTIONS.some((opt) => opt.value === invoice.orderTrackingStatus) && (
+													<option value={invoice.orderTrackingStatus}>{statusLabel(invoice.orderTrackingStatus)}</option>
 												)}
 												{INVOICE_STATUS_OPTIONS.map(({value, label}) => (
 													<option key={value} value={value}>{label}</option>
 												))}
 											</select>
 										) : (
-											<span className={`status-badge status-${(invoice.workOrderStatus || 'EN_GESTION').toLowerCase().replace(/_/g, '-')}`}>
-												{statusLabel(invoice.workOrderStatus)}
+											<span className={`status-badge status-${(invoice.orderTrackingStatus || 'EN_GESTION').toLowerCase().replace(/_/g, '-')}`}>
+												{statusLabel(invoice.orderTrackingStatus)}
 											</span>
 										)}
 									</td>

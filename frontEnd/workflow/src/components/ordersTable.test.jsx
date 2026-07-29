@@ -47,7 +47,7 @@ test('invoice cells include labels for the mobile card layout', async () => {
 				cantidad: 2,
 				startDate: '2026-07-01',
 				fechaEntrega: '2026-07-10',
-				workOrderStatus: 'EN_GESTION',
+				orderTrackingStatus: 'EN_GESTION',
 				precio: 1000,
 				totalPaid: 250,
 			}],
@@ -68,11 +68,11 @@ test('editors can change the status inline via the dropdown', async () => {
 		data: {
 			content: [{
 				id: 42,
-				workOrderId: 7,
+				orderTrackingId: 7,
 				titulo: 'Factura demo',
 				customerName: 'Cliente demo',
 				startDate: '2026-07-01',
-				workOrderStatus: 'EN_GESTION',
+				orderTrackingStatus: 'EN_GESTION',
 				precio: 1000,
 				totalPaid: 250,
 			}],
@@ -88,7 +88,7 @@ test('editors can change the status inline via the dropdown', async () => {
 
 	await waitFor(() =>
 		expect(axios.put).toHaveBeenCalledWith(
-			expect.stringContaining('/api/workorders/7/status'),
+			expect.stringContaining('/api/order-tracking/7/status'),
 			null,
 			expect.objectContaining({params: {status: 'CERRADO'}}),
 		),

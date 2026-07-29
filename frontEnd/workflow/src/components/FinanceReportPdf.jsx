@@ -83,6 +83,8 @@ export default function FinanceReportPdf({
 		{label: 'Pendiente de Cobro', value: formatMoney(financeData.pendienteCobro), color: '#e17055'},
 		{label: 'Gastos Operativos', value: formatMoney(financeData.tExp), color: '#ff7675'},
 		{label: 'Ganancia Neta', value: formatMoney(financeData.netProfit), color: '#6c5ce7'},
+		{label: 'Burn Rate Bruto', value: formatMoney(financeData.grossBurnRate), color: '#d63031'},
+		{label: 'Burn Rate Neto', value: formatMoney(financeData.netBurnRate), color: '#e17055'},
 	];
 
 	return (

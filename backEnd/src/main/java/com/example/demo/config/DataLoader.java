@@ -22,7 +22,7 @@ public class DataLoader implements CommandLineRunner {
 
     private final InvoiceRepo InvoiceRepo;
     private final UserRepo userRepo;
-    private final WorkOrderRepo workOrderRepo;
+    private final OrderTrackingRepo orderTrackingRepo;
     private final PaymentRepo paymentRepo;
     private final CostRepo costRepo;
     private final TenantRepo tenantRepo;
@@ -37,13 +37,13 @@ public class DataLoader implements CommandLineRunner {
     @Value("${app.superadmin.initial-password:}")
     private String superadminInitialPassword;
 
-    public DataLoader(InvoiceRepo InvoiceRepo, UserRepo userRepo, WorkOrderRepo workOrderRepo,
+    public DataLoader(InvoiceRepo InvoiceRepo, UserRepo userRepo, OrderTrackingRepo orderTrackingRepo,
                       PaymentRepo paymentRepo, CostRepo costRepo,
                       TenantRepo tenantRepo,
                       PasswordEncoder passwordEncoder) {
         this.InvoiceRepo = InvoiceRepo;
         this.userRepo = userRepo;
-        this.workOrderRepo = workOrderRepo;
+        this.orderTrackingRepo = orderTrackingRepo;
         this.paymentRepo = paymentRepo;
         this.costRepo = costRepo;
         this.tenantRepo = tenantRepo;
@@ -249,7 +249,7 @@ public class DataLoader implements CommandLineRunner {
             List.of(pay(d("2026-03-25"), "DEPOSIT",  78_000, "CREDIT_DEBIT_CARD"),
                     pay(d("2026-04-12"), "RESTO",   117_000, "BANK_TRANSFER")));
 
-        order("Factura #031 - Maquinaria de taller",            1, d("2026-03-26"), d("2026-04-22"), d("2026-04-20"), 650_000, PaymentStatus.PAGO_SEÑA, Status.EN_GESTION, carlos, "reyes@gmail.com", "Reyes Gabriel",
+        order("Factura #031 - Reposición de stock mayorista",   1, d("2026-03-26"), d("2026-04-22"), d("2026-04-20"), 650_000, PaymentStatus.PAGO_SEÑA, Status.EN_GESTION, carlos, "reyes@gmail.com", "Reyes Gabriel",
             List.of(pay(d("2026-03-26"), "DEPOSIT", 260_000, "BANK_TRANSFER")));
 
         order("Factura #032 - Insumos plásticos varios",        1, d("2026-03-27"), d("2026-04-24"), d("2026-04-22"), 480_000, PaymentStatus.PAGO_SEÑA, Status.EN_GESTION, laura, "santos@gmail.com", "Santos Valeria",
@@ -298,7 +298,7 @@ public class DataLoader implements CommandLineRunner {
 
     private void order(String titulo, long cantidad,
                        LocalDate start, LocalDate fechaEstimada, LocalDate fechaEntrega,
-                       int precio, PaymentStatus pagoStatus, Status woStatus,
+                       int precio, PaymentStatus pagoStatus, Status trackingStatus,
                        AppUser owner, String email, String notas,
                        List<PaymentRecord> payments) {
 
@@ -316,11 +316,12 @@ public class DataLoader implements CommandLineRunner {
         p.setNotas(notas);
         p = InvoiceRepo.save(p);
 
-        WorkOrder wo = new WorkOrder();
-        wo.setInvoice(p);
-        wo.setStatus(woStatus);
-        wo.setUpdateAt(start.atStartOfDay().plusHours(9));
-        workOrderRepo.save(wo);
+        OrderTracking tracking = new OrderTracking();
+        tracking.setInvoice(p);
+        tracking.setStatus(trackingStatus);
+        tracking.setUpdateAt(start.atStartOfDay().plusHours(9));
+        orderTrackingRepo.save(tracking);
+        p.setOrderTracking(tracking);
 
         for (PaymentRecord pr : payments) {
             OrderPayments op = new OrderPayments();

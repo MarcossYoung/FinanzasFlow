@@ -43,7 +43,7 @@ class TelegramWebhookControllerTest {
     private final InvoiceRepo invoiceRepo = mock(InvoiceRepo.class);
     private final PaymentRepo paymentRepo = mock(PaymentRepo.class);
     private final PaymentService paymentService = mock(PaymentService.class);
-    private final WorkOrderRepo workOrderRepo = mock(WorkOrderRepo.class);
+    private final OrderTrackingRepo orderTrackingRepo = mock(OrderTrackingRepo.class);
     private final TelegramService telegramService = mock(TelegramService.class);
     private final TelegramConnectionService connectionService = mock(TelegramConnectionService.class);
     private final LedgerIngestionService ingestionService = mock(LedgerIngestionService.class);
@@ -369,7 +369,7 @@ class TelegramWebhookControllerTest {
 
     private TelegramWebhookController controller(boolean debugEcho) {
         return new TelegramWebhookController(
-                customerRepo, reminderRepo, invoiceRepo, paymentRepo, paymentService, workOrderRepo, telegramService,
+                customerRepo, reminderRepo, invoiceRepo, paymentRepo, paymentService, orderTrackingRepo, telegramService,
                 connectionService, ingestionService, worker, pendingLedgerStore, directExecutor, "secret", debugEcho);
     }
 

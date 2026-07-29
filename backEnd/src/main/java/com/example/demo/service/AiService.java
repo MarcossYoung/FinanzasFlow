@@ -456,7 +456,7 @@ public class AiService {
                 customerName (texto o null),
                 cuitDni (texto o null),
                 paymentStatus (texto o null),
-                workOrderStatus (uno de: EN_GESTION|CONTACTADO|PROMETIO_PAGO|EN_DISPUTA|INCOBRABLE|CERRADO, o null),
+                orderTrackingStatus (uno de: EN_GESTION|CONTACTADO|PROMETIO_PAGO|EN_DISPUTA|INCOBRABLE|CERRADO, o null),
                 amountMin (numero o null),
                 amountMax (numero o null),
                 from (YYYY-MM-DD o null),

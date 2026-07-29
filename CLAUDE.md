@@ -2,9 +2,8 @@
 
 B2B financial workspace for managing **invoices, customers, collections follow-up
 (cobranzas), payments, costs, finance dashboards, and AI-assisted analysis**.
-Multi-tenant SaaS. (The repo was migrated from an older furniture-workflow app —
-ignore any leftover "muebles"/furniture naming; some backend cleanup is still
-tracked in `FinanzasFlow.md`.)
+Multi-tenant SaaS. Distributor-domain cleanup is complete across the primary
+backend and frontend invoice, cost, payment, and collections-follow-up flows.
 
 ## Tech Stack
 
@@ -13,7 +12,7 @@ tracked in `FinanzasFlow.md`.)
 | Backend | Spring Boot | 3.5.12 |
 | Backend Language | Java | 21 |
 | Backend Build | Maven (wrapper: `mvnw`) | - |
-| Database | PostgreSQL (Neon cloud), Flyway migrations | V1–V9 |
+| Database | PostgreSQL (Neon cloud), Flyway migrations | current |
 | ORM | Spring Data JPA / Hibernate | - |
 | Auth | Spring Security + JWT | - |
 | Multi-tenancy | `config/TenantContext.java` (ThreadLocal) | - |
@@ -41,7 +40,7 @@ FinanzasFlow/
 │   └── exceptions/     # GlobalExceptions (@ControllerAdvice) + typed exceptions
 ├── backEnd/src/main/resources/
 │   ├── application.properties      # DB, JWT, CORS, server config
-│   └── db/migration/               # Flyway V1..V9
+│   └── db/migration/               # Flyway migrations
 ├── frontEnd/workflow/              # React app (package name: finanzas-flow)
 │   └── src/
 │       ├── api/                    # base URL + axios config

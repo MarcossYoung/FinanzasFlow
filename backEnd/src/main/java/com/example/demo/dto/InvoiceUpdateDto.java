@@ -19,9 +19,9 @@ public class InvoiceUpdateDto {
     private String fechaEstimada; // "2025-01-15"
     private String fechaEntrega;
 
-    // WORK ORDER fields
-    private Status workOrderStatus;
-    private String workOrderNotes;
+    // Order tracking fields
+    private Status orderTrackingStatus;
+    private String orderTrackingNotes;
 
     //Payment fields
     private BigDecimal amount;

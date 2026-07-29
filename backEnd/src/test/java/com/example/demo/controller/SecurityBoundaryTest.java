@@ -166,7 +166,7 @@ class SecurityBoundaryTest {
                                 "date", "2026-07-10",
                                 "amount", "12.34",
                                 "reason", "Test cost",
-                                "costType", "MATERIAL",
+                                "costType", "INVENTORY",
                                 "frequency", "ONE_TIME"
                         ))))
                 .andExpect(status().isOk());
@@ -177,7 +177,7 @@ class SecurityBoundaryTest {
                                 "date", "2026-07-10",
                                 "amount", "12.34",
                                 "reason", "Test cost",
-                                "costType", "MATERIAL",
+                                "costType", "INVENTORY",
                                 "frequency", "ONE_TIME"
                         ))))
                 .andExpect(status().isForbidden());

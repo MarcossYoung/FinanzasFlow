@@ -8,7 +8,7 @@
   <artifactId>backend</artifactId>
   <version>1.0.0</version>
   <name>backend</name>
-  <description>Furniture workflow management SaaS backend</description>
+  <description>B2B distributor financial workspace SaaS backend</description>
 
   <!-- ✅ This manages all Spring Boot versions -->
   <parent>

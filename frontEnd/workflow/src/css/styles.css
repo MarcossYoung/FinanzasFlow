@@ -339,21 +339,21 @@ main,
 }
 
 /* --- ROW COLORS --- */
-.row-entregado,
-.row-delivered,
-.status-entregado {
+.row-cerrado,
+.row-closed,
+.status-cerrado {
 	background-color: #99f6e4 !important;
 	color: #115e59;
 }
-.row-produccion,
-.row-production,
-.status-produccion {
+.row-en-gestion,
+.row-in-progress,
+.status-en-gestion {
 	background-color: #bfdbfe !important;
 	color: #1e40af;
 }
-.row-terminado,
-.row-finished,
-.status-terminado {
+.row-prometio-pago,
+.row-promised,
+.status-prometio-pago {
 	background-color: #bbf7d0 !important;
 	color: #166534;
 }

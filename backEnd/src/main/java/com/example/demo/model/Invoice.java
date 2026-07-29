@@ -66,7 +66,7 @@ public class Invoice {
 
     @OneToOne(mappedBy = "invoice", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore
-    private WorkOrder workOrder;
+    private OrderTracking orderTracking;
 
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore

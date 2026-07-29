@@ -158,7 +158,7 @@ export default function InvoiceEditForm() {
 			fechaEntrega: invoice.fechaEntrega || null,
 			fechaEstimada: invoice.fechaEstimada || invoice.fechaEntrega || null,
 			notas: invoice.notas,
-			workOrderStatus: invoice.workOrderStatus,
+			orderTrackingStatus: invoice.orderTrackingStatus,
 		};
 
 		try {
@@ -214,7 +214,7 @@ export default function InvoiceEditForm() {
 					</div>
 					<div className='input-group'>
 						<label>Estado</label>
-						<select name='workOrderStatus' value={invoice.workOrderStatus || 'EN_GESTION'} onChange={handleChange}>
+						<select name='orderTrackingStatus' value={invoice.orderTrackingStatus || 'EN_GESTION'} onChange={handleChange}>
 							{INVOICE_STATUS_OPTIONS.map(({value, label}) => (
 								<option key={value} value={value}>{label}</option>
 							))}

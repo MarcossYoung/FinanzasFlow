@@ -227,7 +227,7 @@ public class LedgerIngestionService {
         return new InvoiceCreateRequest(
                 null, title, (long) lineItems.size(), extraction.issueDate(), extraction.dueDate(),
                 extraction.dueDate(), null, extraction.description(), extraction.amount(), null,
-                null, extraction.phone(), customer.getId(), lineItems
+                extraction.amount(), extraction.phone(), customer.getId(), lineItems
         );
     }
 
@@ -237,7 +237,7 @@ public class LedgerIngestionService {
         if (reason.length() > 255) reason = reason.substring(0, 255);
         return new CostCreateRequest(
                 extraction.issueDate() != null ? extraction.issueDate() : LocalDate.now(),
-                extraction.amount(), reason, CostType.MATERIAL, PaymentFrequency.ONE_TIME
+                extraction.amount(), reason, CostType.INVENTORY, PaymentFrequency.ONE_TIME
         );
     }
 

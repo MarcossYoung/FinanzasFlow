@@ -11,12 +11,12 @@ import com.example.demo.model.PaymentReminder;
 import com.example.demo.model.ReminderStatus;
 import com.example.demo.model.Status;
 import com.example.demo.model.TelegramConnection;
-import com.example.demo.model.WorkOrder;
+import com.example.demo.model.OrderTracking;
 import com.example.demo.repository.CustomerRepo;
 import com.example.demo.repository.InvoiceRepo;
 import com.example.demo.repository.PaymentReminderRepo;
 import com.example.demo.repository.PaymentRepo;
-import com.example.demo.repository.WorkOrderRepo;
+import com.example.demo.repository.OrderTrackingRepo;
 import com.example.demo.service.LedgerIngestionService;
 import com.example.demo.service.PaymentService;
 import com.example.demo.service.TelegramConnectionService;
@@ -62,7 +62,7 @@ public class TelegramWebhookController {
     private final InvoiceRepo invoiceRepo;
     private final PaymentRepo paymentRepo;
     private final PaymentService paymentService;
-    private final WorkOrderRepo workOrderRepo;
+    private final OrderTrackingRepo orderTrackingRepo;
     private final TelegramService telegramService;
     private final TelegramConnectionService connectionService;
     private final String webhookSecretToken;
@@ -77,7 +77,7 @@ public class TelegramWebhookController {
                                      InvoiceRepo invoiceRepo,
                                      PaymentRepo paymentRepo,
                                      PaymentService paymentService,
-                                     WorkOrderRepo workOrderRepo,
+                                     OrderTrackingRepo orderTrackingRepo,
                                      TelegramService telegramService,
                                      TelegramConnectionService connectionService,
                                      LedgerIngestionService ingestionService,
@@ -91,7 +91,7 @@ public class TelegramWebhookController {
         this.invoiceRepo = invoiceRepo;
         this.paymentRepo = paymentRepo;
         this.paymentService = paymentService;
-        this.workOrderRepo = workOrderRepo;
+        this.orderTrackingRepo = orderTrackingRepo;
         this.telegramService = telegramService;
         this.connectionService = connectionService;
         this.ingestionService = ingestionService;
@@ -391,8 +391,8 @@ public class TelegramWebhookController {
         overdue.stream().limit(OVERDUE_LIMIT).forEach(invoice -> {
             LocalDate dueDate = invoice.getFechaEntrega() != null ? invoice.getFechaEntrega() : invoice.getFechaEstimada();
             String customer = invoice.getCustomer() != null ? invoice.getCustomer().getName() : "Sin cliente";
-            String status = invoice.getWorkOrder() != null && invoice.getWorkOrder().getStatus() != null
-                    ? invoice.getWorkOrder().getStatus().name()
+            String status = invoice.getOrderTracking() != null && invoice.getOrderTracking().getStatus() != null
+                    ? invoice.getOrderTracking().getStatus().name()
                     : "SIN_ESTADO";
 
             sb.append("#").append(invoice.getId())
@@ -420,12 +420,12 @@ public class TelegramWebhookController {
         Status status = parseStatus(parts[2]);
         invoiceRepo.findByIdAndTenant_Id(invoiceId, tenantId)
                 .orElseThrow(() -> new RuntimeException("No encontre factura #" + invoiceId));
-        WorkOrder workOrder = workOrderRepo.findByInvoice_Id(invoiceId)
+        OrderTracking orderTracking = orderTrackingRepo.findByInvoice_Id(invoiceId)
                 .orElseThrow(() -> new RuntimeException("No encontre gestion para factura #" + invoiceId));
 
-        workOrder.setStatus(status);
-        workOrder.setUpdateAt(LocalDateTime.now());
-        workOrderRepo.save(workOrder);
+        orderTracking.setStatus(status);
+        orderTracking.setUpdateAt(LocalDateTime.now());
+        orderTrackingRepo.save(orderTracking);
 
         return "Factura #" + invoiceId + " actualizada a " + status.name() + ".";
     }
