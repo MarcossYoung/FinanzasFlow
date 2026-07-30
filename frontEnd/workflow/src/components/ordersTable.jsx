@@ -92,8 +92,14 @@ export default function InvoicesTable({endpoint, allowManualCreate = false}) {
 		}
 		if (status === invoice.orderTrackingStatus) return;
 		const previousStatus = invoice.orderTrackingStatus;
+		const previousTotalPaid = invoice.totalPaid;
+		const nextTotalPaid = status === 'CERRADO' ? invoice.precio : invoice.totalPaid;
 		setInvoices((prev) =>
-			prev.map((inv) => (inv.id === invoice.id ? {...inv, orderTrackingStatus: status} : inv)),
+			prev.map((inv) =>
+				inv.id === invoice.id
+					? {...inv, orderTrackingStatus: status, totalPaid: nextTotalPaid}
+					: inv,
+			),
 		);
 		setUpdatingStatusId(invoice.id);
 		try {
@@ -106,7 +112,11 @@ export default function InvoicesTable({endpoint, allowManualCreate = false}) {
 		} catch (err) {
 			console.error('Error updating status:', err);
 			setInvoices((prev) =>
-				prev.map((inv) => (inv.id === invoice.id ? {...inv, orderTrackingStatus: previousStatus} : inv)),
+				prev.map((inv) =>
+					inv.id === invoice.id
+						? {...inv, orderTrackingStatus: previousStatus, totalPaid: previousTotalPaid}
+						: inv,
+				),
 			);
 			alert('No se pudo actualizar el estado.');
 		} finally {
