@@ -2,11 +2,17 @@ package com.example.demo.service;
 
 import com.example.demo.config.TenantContext;
 import com.example.demo.model.Invoice;
+import com.example.demo.model.OrderPayments;
+import com.example.demo.model.PaymentStatus;
 import com.example.demo.model.Status;
 import com.example.demo.model.OrderTracking;
+import com.example.demo.repository.InvoiceRepo;
 import com.example.demo.repository.OrderTrackingRepo;
+import com.example.demo.repository.PaymentRepo;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,9 +23,15 @@ import java.util.stream.Collectors;
 public class OrderTrackingService {
 
     private final OrderTrackingRepo orderTrackingRepository;
+    private final InvoiceRepo invoiceRepo;
+    private final PaymentRepo paymentRepo;
 
-    public OrderTrackingService(OrderTrackingRepo orderTrackingRepository) {
+    public OrderTrackingService(OrderTrackingRepo orderTrackingRepository,
+                                InvoiceRepo invoiceRepo,
+                                PaymentRepo paymentRepo) {
         this.orderTrackingRepository = orderTrackingRepository;
+        this.invoiceRepo = invoiceRepo;
+        this.paymentRepo = paymentRepo;
     }
 
     public OrderTracking createForInvoice(Invoice Invoice) {
@@ -28,13 +40,45 @@ public class OrderTrackingService {
         return orderTrackingRepository.save(order);
     }
 
+    @Transactional
     public OrderTracking updateStatus(Long id, Status status) {
         Long tenantId = TenantContext.get();
         OrderTracking orderTracking = orderTrackingRepository.findByIdAndInvoice_Tenant_Id(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("OrderTracking not found"));
+        if (status == Status.CERRADO) {
+            settleOutstandingBalance(orderTracking);
+        }
         orderTracking.setStatus(status);
         orderTracking.setUpdateAt(LocalDateTime.now());
         return orderTrackingRepository.save(orderTracking);
+    }
+
+    private void settleOutstandingBalance(OrderTracking orderTracking) {
+        Invoice invoice = orderTracking.getInvoice();
+        if (invoice == null) return;
+
+        BigDecimal precio = invoice.getPrecio() != null ? invoice.getPrecio() : BigDecimal.ZERO;
+        BigDecimal totalPaid = invoice.getOrderPayments() == null
+                ? BigDecimal.ZERO
+                : invoice.getOrderPayments().stream()
+                        .map(OrderPayments::getAmount)
+                        .filter(java.util.Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal outstanding = precio.subtract(totalPaid);
+
+        if (outstanding.compareTo(BigDecimal.ZERO) > 0) {
+            OrderPayments adjustment = new OrderPayments();
+            adjustment.setInvoice(invoice);
+            adjustment.setTenant(invoice.getTenant());
+            adjustment.setPaymentType("AJUSTE_CIERRE");
+            adjustment.setAmount(outstanding);
+            adjustment.setPaymentDate(LocalDate.now());
+            adjustment.setPaymentMethod("AJUSTE");
+            paymentRepo.save(adjustment);
+        }
+
+        invoice.setPagoStatus(PaymentStatus.PAGADO);
+        invoiceRepo.save(invoice);
     }
 
     public List<OrderTracking> getAll() {

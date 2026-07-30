@@ -8,6 +8,7 @@ import com.example.demo.config.TenantContext;
 import com.example.demo.exceptions.ResourceNotFoundException;
 import com.example.demo.model.*;
 import com.example.demo.repository.CustomerRepo;
+import com.example.demo.repository.InventarioRepo;
 import com.example.demo.repository.PaymentRepo;
 import com.example.demo.repository.InvoiceRepo;
 import com.example.demo.repository.TenantRepo;
@@ -37,6 +38,7 @@ public class InvoiceService {
     private final TenantRepo tenantRepo;
     private final UserRepo userRepo;
     private final ActivityLogService activityLogService;
+    private final InventarioRepo inventarioRepo;
 
     public InvoiceService(InvoiceRepo InvoiceRepo,
                           OrderTrackingRepo orderTrackingRepo,
@@ -45,7 +47,8 @@ public class InvoiceService {
                           CustomerRepo customerRepo,
                           TenantRepo tenantRepo,
                           UserRepo userRepo,
-                          ActivityLogService activityLogService) {
+                          ActivityLogService activityLogService,
+                          InventarioRepo inventarioRepo) {
         this.InvoiceRepo = InvoiceRepo;
         this.orderTrackingRepo = orderTrackingRepo;
         this.userService = userService;
@@ -54,6 +57,7 @@ public class InvoiceService {
         this.tenantRepo = tenantRepo;
         this.userRepo = userRepo;
         this.activityLogService = activityLogService;
+        this.inventarioRepo = inventarioRepo;
     }
 
     // ---------------- CREATE ----------------
@@ -238,6 +242,14 @@ public class InvoiceService {
             item.setQuantity(quantity);
             item.setUnitPrice(unitPrice);
             item.setSubtotal(quantity.multiply(unitPrice).setScale(2, RoundingMode.HALF_UP));
+            if (row.productoId() != null) {
+                Inventario producto = inventarioRepo.findByIdAndTenant_Id(row.productoId(), currentTenantId())
+                        .orElse(null);
+                if (producto != null) {
+                    item.setProducto(producto);
+                    item.setCostoUnitarioSnapshot(producto.getCostoUnitario());
+                }
+            }
             invoice.getLineItems().add(item);
         }
     }

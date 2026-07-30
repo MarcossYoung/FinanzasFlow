@@ -20,5 +20,8 @@ public record FinanceDashboardResponse(
         List<Map<String,Object>> customerStats,
         BigDecimal pendienteCobro,
         BigDecimal grossBurnRate,
-        BigDecimal netBurnRate
+        BigDecimal netBurnRate,
+        BigDecimal grossMarginPct,
+        BigDecimal openingBalance,
+        BigDecimal closingBalance
 ) {}

@@ -15,7 +15,9 @@ public record CostResponseDto(
         String reason,
         CostType costType,
         PaymentFrequency frequency,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Long proveedorId,
+        String proveedorNombre
 ) {
     public static CostResponseDto from(Costs c) {
         return new CostResponseDto(
@@ -25,7 +27,9 @@ public record CostResponseDto(
                 c.getReason(),
                 c.getCostType(),
                 c.getFrequency(),
-                c.getCreatedAt()
+                c.getCreatedAt(),
+                c.getProveedor() != null ? c.getProveedor().getId() : null,
+                c.getProveedor() != null ? c.getProveedor().getNombre() : null
         );
     }
 }

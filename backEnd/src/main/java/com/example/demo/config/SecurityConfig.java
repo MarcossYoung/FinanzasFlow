@@ -108,6 +108,16 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/costs/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/costs/**").hasAuthority("ADMIN")
 
+                        .requestMatchers(HttpMethod.GET, "/api/proveedores/**").hasAnyAuthority("ADMIN", "GESTOR")
+                        .requestMatchers(HttpMethod.POST, "/api/proveedores/**").hasAnyAuthority("ADMIN", "GESTOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/proveedores/**").hasAnyAuthority("ADMIN", "GESTOR")
+                        .requestMatchers(HttpMethod.PATCH, "/api/proveedores/**").hasAuthority("ADMIN")
+
+                        .requestMatchers(HttpMethod.GET, "/api/inventario/**").hasAnyAuthority("ADMIN", "GESTOR")
+                        .requestMatchers(HttpMethod.POST, "/api/inventario/**").hasAnyAuthority("ADMIN", "GESTOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/inventario/**").hasAnyAuthority("ADMIN", "GESTOR")
+                        .requestMatchers(HttpMethod.PATCH, "/api/inventario/**").hasAuthority("ADMIN")
+
                         .requestMatchers("/api/finance", "/api/finance/**").hasAnyAuthority("ADMIN", "GESTOR")
                         .requestMatchers("/api/ai/**").hasAnyAuthority("ADMIN", "GESTOR")
                         .requestMatchers(HttpMethod.POST, "/api/ledger/extract").hasAnyAuthority("ADMIN", "GESTOR")
@@ -142,7 +152,7 @@ public class SecurityConfig {
         config.setAllowedOriginPatterns(origins);
 
 
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Authorization"));
         config.setAllowCredentials(true);

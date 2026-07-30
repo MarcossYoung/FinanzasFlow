@@ -6,6 +6,7 @@ public record InvoiceLineItemRequest(
         Long id,
         String description,
         BigDecimal quantity,
-        BigDecimal unitPrice
+        BigDecimal unitPrice,
+        Long productoId
 ) {
 }

@@ -8,6 +8,7 @@ import com.example.demo.model.Status;
 import com.example.demo.model.Tenant;
 import com.example.demo.model.OrderTracking;
 import com.example.demo.repository.CustomerRepo;
+import com.example.demo.repository.InventarioRepo;
 import com.example.demo.repository.InvoiceRepo;
 import com.example.demo.repository.PaymentRepo;
 import com.example.demo.repository.TenantRepo;
@@ -37,10 +38,11 @@ class InvoiceServiceTest {
     private final TenantRepo tenantRepo = mock(TenantRepo.class);
     private final UserRepo userRepo = mock(UserRepo.class);
     private final ActivityLogService activityLogService = mock(ActivityLogService.class);
+    private final InventarioRepo inventarioRepo = mock(InventarioRepo.class);
 
     private final InvoiceService service = new InvoiceService(
             invoiceRepo, orderTrackingRepo, userService, paymentRepo,
-            customerRepo, tenantRepo, userRepo, activityLogService);
+            customerRepo, tenantRepo, userRepo, activityLogService, inventarioRepo);
 
     @Test
     void manualCreateDefaultsToEnGestionAndNullPagoStatus() {

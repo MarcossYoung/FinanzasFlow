@@ -22,10 +22,13 @@ import java.util.List;
 public class CashflowProjectionService {
     private final PaymentScheduleRepo scheduleRepo;
     private final CostRepo costRepo;
+    private final CashPositionService cashPositionService;
 
-    public CashflowProjectionService(PaymentScheduleRepo scheduleRepo, CostRepo costRepo) {
+    public CashflowProjectionService(PaymentScheduleRepo scheduleRepo, CostRepo costRepo,
+                                     CashPositionService cashPositionService) {
         this.scheduleRepo = scheduleRepo;
         this.costRepo = costRepo;
+        this.cashPositionService = cashPositionService;
     }
 
     @Transactional(readOnly = true)
@@ -35,7 +38,7 @@ public class CashflowProjectionService {
                 tenantId, ScheduleStatus.PENDIENTE, from, to);
         List<Costs> costs = costRepo.findByDateBetweenAndTenant_Id(from, to, tenantId);
         List<DailyCashflowPoint> points = new ArrayList<>();
-        BigDecimal cumulative = BigDecimal.ZERO;
+        BigDecimal cumulative = cashPositionService.openingBalanceAsOf(LocalDate.now(), tenantId);
 
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
             LocalDate current = day;

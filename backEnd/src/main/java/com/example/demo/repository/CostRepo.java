@@ -21,6 +21,8 @@ public interface CostRepo extends JpaRepository<Costs, Long> {
 
     List<Costs> findByDateBetweenAndTenant_Id(LocalDate from, LocalDate to, Long tenantId);
 
+    List<Costs> findByDateBeforeAndTenant_Id(LocalDate before, Long tenantId);
+
     Page<Costs> findByDateBetween(LocalDate from, LocalDate to, Pageable pageable);
 
     Page<Costs> findByTenant_Id(Long tenantId, Pageable pageable);

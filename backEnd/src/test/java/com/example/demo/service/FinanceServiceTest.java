@@ -7,6 +7,7 @@ import com.example.demo.model.CostType;
 import com.example.demo.model.Invoice;
 import com.example.demo.model.OrderPayments;
 import com.example.demo.repository.CostRepo;
+import com.example.demo.repository.InvoiceLineItemRepo;
 import com.example.demo.repository.InvoiceRepo;
 import com.example.demo.repository.PaymentRepo;
 import org.junit.jupiter.api.AfterEach;
@@ -26,7 +27,10 @@ class FinanceServiceTest {
     private final InvoiceRepo invoiceRepo = mock(InvoiceRepo.class);
     private final PaymentRepo paymentRepo = mock(PaymentRepo.class);
     private final CostRepo costRepo = mock(CostRepo.class);
-    private final FinanceService financeService = new FinanceService(invoiceRepo, paymentRepo, costRepo);
+    private final InvoiceLineItemRepo invoiceLineItemRepo = mock(InvoiceLineItemRepo.class);
+    private final CashPositionService cashPositionService = mock(CashPositionService.class);
+    private final FinanceService financeService =
+            new FinanceService(invoiceRepo, paymentRepo, costRepo, invoiceLineItemRepo, cashPositionService);
 
     @AfterEach
     void clearTenant() {
@@ -118,6 +122,8 @@ class FinanceServiceTest {
         when(invoiceRepo.findByStartDateLessThanEqualAndTenant_Id(to, TENANT_ID)).thenReturn(List.of());
         when(paymentRepo.findByPaymentDateBetweenAndTenant_Id(from, to, TENANT_ID)).thenReturn(List.of());
         when(paymentRepo.findByPaymentDateLessThanEqualAndTenant_Id(to, TENANT_ID)).thenReturn(List.of());
+        when(invoiceLineItemRepo.sumCogsByTenantAndDateRange(TENANT_ID, from, to)).thenReturn(BigDecimal.ZERO);
+        when(cashPositionService.openingBalanceAsOf(from, TENANT_ID)).thenReturn(BigDecimal.ZERO);
         TenantContext.set(TENANT_ID);
 
         FinanceDashboardResponse response = financeService.dashboard(from, to);
@@ -131,6 +137,8 @@ class FinanceServiceTest {
         when(invoiceRepo.findByStartDateLessThanEqualAndTenant_Id(to, TENANT_ID)).thenReturn(List.of());
         when(paymentRepo.findByPaymentDateBetweenAndTenant_Id(from, to, TENANT_ID)).thenReturn(List.of());
         when(paymentRepo.findByPaymentDateLessThanEqualAndTenant_Id(to, TENANT_ID)).thenReturn(List.of());
+        when(invoiceLineItemRepo.sumCogsByTenantAndDateRange(TENANT_ID, from, to)).thenReturn(BigDecimal.ZERO);
+        when(cashPositionService.openingBalanceAsOf(from, TENANT_ID)).thenReturn(BigDecimal.ZERO);
     }
 
     private List<Costs> costsOf(LocalDate date, List<String> amounts) {

@@ -4,6 +4,7 @@ import com.example.demo.config.TenantContext;
 import com.example.demo.dto.CostCreateRequest;
 import com.example.demo.model.*;
 import com.example.demo.repository.CostRepo;
+import com.example.demo.repository.ProveedorRepo;
 import com.example.demo.repository.TenantRepo;
 import com.example.demo.repository.UserRepo;
 import org.springframework.stereotype.Service;
@@ -17,17 +18,20 @@ public class CostService {
     private final CostRepo costRepo;
     private final TenantRepo tenantRepo;
     private final UserRepo userRepo;
+    private final ProveedorRepo proveedorRepo;
     private final AppUserService appUserService;
     private final ActivityLogService activityLogService;
 
     public CostService(CostRepo costRepo,
                        TenantRepo tenantRepo,
                        UserRepo userRepo,
+                       ProveedorRepo proveedorRepo,
                        AppUserService appUserService,
                        ActivityLogService activityLogService) {
         this.costRepo = costRepo;
         this.tenantRepo = tenantRepo;
         this.userRepo = userRepo;
+        this.proveedorRepo = proveedorRepo;
         this.appUserService = appUserService;
         this.activityLogService = activityLogService;
     }
@@ -62,6 +66,11 @@ public class CostService {
         cost.setReason(request.reason());
         cost.setCostType(request.costType() != null ? request.costType() : CostType.INVENTORY);
         cost.setFrequency(request.frequency() != null ? request.frequency() : PaymentFrequency.ONE_TIME);
+        if (request.proveedorId() != null) {
+            Proveedor proveedor = proveedorRepo.findByIdAndTenant_Id(request.proveedorId(), tenant.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Proveedor does not belong to tenant"));
+            cost.setProveedor(proveedor);
+        }
         cost.setCreatedAt(LocalDateTime.now());
         cost.setTenant(tenant);
         cost.setOwner(owner);

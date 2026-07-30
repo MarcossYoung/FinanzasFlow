@@ -9,7 +9,10 @@ public record InvoiceLineItemResponse(
         String description,
         BigDecimal quantity,
         BigDecimal unitPrice,
-        BigDecimal subtotal
+        BigDecimal subtotal,
+        Long productoId,
+        String productoNombre,
+        BigDecimal costoUnitarioSnapshot
 ) {
     public static InvoiceLineItemResponse from(InvoiceLineItem item) {
         return new InvoiceLineItemResponse(
@@ -17,7 +20,10 @@ public record InvoiceLineItemResponse(
                 item.getDescription(),
                 item.getQuantity(),
                 item.getUnitPrice(),
-                item.getSubtotal()
+                item.getSubtotal(),
+                item.getProducto() != null ? item.getProducto().getId() : null,
+                item.getProducto() != null ? item.getProducto().getNombre() : null,
+                item.getCostoUnitarioSnapshot()
         );
     }
 }

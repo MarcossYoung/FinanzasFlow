@@ -35,4 +35,12 @@ public class InvoiceLineItem {
 
     @Column(name = "subtotal", nullable = false, precision = 12, scale = 2)
     private BigDecimal subtotal;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "producto_id")
+    @JsonIgnore
+    private Inventario producto;
+
+    @Column(name = "costo_unitario_snapshot", precision = 14, scale = 2)
+    private BigDecimal costoUnitarioSnapshot;
 }

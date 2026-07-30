@@ -219,7 +219,7 @@ public class LedgerIngestionService {
     private InvoiceCreateRequest toInvoiceRequest(LedgerExtraction extraction, Customer customer) {
         List<InvoiceLineItemRequest> lineItems = extraction.lineItems().stream()
                 .filter(row -> row != null && !isBlank(row.description()))
-                .map(row -> new InvoiceLineItemRequest(null, row.description().trim(), row.quantity(), row.unitPrice()))
+                .map(row -> new InvoiceLineItemRequest(null, row.description().trim(), row.quantity(), row.unitPrice(), null))
                 .toList();
         String title = !isBlank(extraction.titulo())
                 ? extraction.titulo().trim()
@@ -237,7 +237,7 @@ public class LedgerIngestionService {
         if (reason.length() > 255) reason = reason.substring(0, 255);
         return new CostCreateRequest(
                 extraction.issueDate() != null ? extraction.issueDate() : LocalDate.now(),
-                extraction.amount(), reason, CostType.INVENTORY, PaymentFrequency.ONE_TIME
+                extraction.amount(), reason, CostType.INVENTORY, PaymentFrequency.ONE_TIME, null
         );
     }
 
