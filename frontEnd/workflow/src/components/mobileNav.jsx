@@ -2,10 +2,12 @@ import React, {useContext, useState} from 'react';
 import {NavLink} from 'react-router-dom';
 import {
 	FaChartLine,
+	FaBoxes,
 	FaCog,
 	FaEllipsisH,
 	FaFileInvoice,
 	FaTachometerAlt,
+	FaTruck,
 	FaUser,
 	FaUsers,
 } from 'react-icons/fa';
@@ -53,6 +55,16 @@ export default function MobileNav() {
 			to: '/customers',
 			label: 'Clientes',
 			icon: <FaUsers aria-hidden='true' />,
+		},
+		isAdmin && {
+			to: '/proveedores',
+			label: 'Proveedores',
+			icon: <FaTruck aria-hidden='true' />,
+		},
+		isAdmin && {
+			to: '/inventario',
+			label: 'Inventario',
+			icon: <FaBoxes aria-hidden='true' />,
 		},
 		isSuperAdmin && {
 			to: '/operator',

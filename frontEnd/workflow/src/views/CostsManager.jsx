@@ -37,6 +37,7 @@ export default function CostsManager() {
 	const [currentPage, setCurrentPage] = useState(0);
 	const [totalPages, setTotalPages] = useState(0);
 	const [summary, setSummary] = useState(null);
+	const [proveedores, setProveedores] = useState([]);
 
 	const [selectedMonth, setSelectedMonth] = useState(() => {
 		const now = new Date();
@@ -57,6 +58,7 @@ export default function CostsManager() {
 		costType: 'OTHERS',
 		frequency: 'ONE_TIME',
 		reason: '',
+		proveedorId: '',
 	});
 
 	const monthRange = useCallback(() => {
@@ -99,6 +101,20 @@ export default function CostsManager() {
 		fetchCosts();
 	}, [fetchCosts]);
 
+	useEffect(() => {
+		const fetchProveedores = async () => {
+			try {
+				const res = await axios.get(`${BASE_URL}/api/proveedores`, {
+					headers: {Authorization: `Bearer ${user.token}`},
+				});
+				setProveedores(res.data.content ?? res.data);
+			} catch (err) {
+				console.error('Error fetching proveedores', err);
+			}
+		};
+		fetchProveedores();
+	}, [user.token]);
+
 	const handleAnalyze = async () => {
 		setAiLoading(true);
 		setAiInsight('');
@@ -120,9 +136,14 @@ export default function CostsManager() {
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		try {
-			await axios.post(`${BASE_URL}/api/costs`, formData, {
-				headers: {Authorization: `Bearer ${user.token}`},
-			});
+			await axios.post(
+				`${BASE_URL}/api/costs`,
+				{
+					...formData,
+					proveedorId: formData.proveedorId || null,
+				},
+				{headers: {Authorization: `Bearer ${user.token}`}},
+			);
 			setFormData({...formData, amount: '', reason: ''});
 			fetchCosts();
 		} catch {
@@ -161,14 +182,26 @@ export default function CostsManager() {
 
 	const startEdit = (c) => {
 		setEditingId(c.id);
-		setEditForm({date: c.date, amount: c.amount, costType: c.costType, frequency: c.frequency, reason: c.reason});
+		setEditForm({
+			date: c.date,
+			amount: c.amount,
+			costType: c.costType,
+			frequency: c.frequency,
+			reason: c.reason,
+			proveedorId: c.proveedorId ?? '',
+		});
 	};
 
 	const saveEdit = async (id) => {
 		try {
-			await axios.put(`${BASE_URL}/api/costs/${id}`, editForm, {
-				headers: {Authorization: `Bearer ${user.token}`},
-			});
+			await axios.put(
+				`${BASE_URL}/api/costs/${id}`,
+				{
+					...editForm,
+					proveedorId: editForm.proveedorId || null,
+				},
+				{headers: {Authorization: `Bearer ${user.token}`}},
+			);
 			setEditingId(null);
 			fetchCosts();
 		} catch {
@@ -304,6 +337,16 @@ export default function CostsManager() {
 								</select>
 							</div>
 						</div>
+						<div className='input-group'>
+							<label>Proveedor (opcional)</label>
+							<select value={formData.proveedorId}
+								onChange={(e) => setFormData({...formData, proveedorId: e.target.value})}>
+								<option value=''>Sin proveedor</option>
+								{proveedores.map((proveedor) => (
+									<option key={proveedor.id} value={proveedor.id}>{proveedor.nombre}</option>
+								))}
+							</select>
+						</div>
 						<button type='submit' className='button-green'>
 							Agregar Gasto
 						</button>
@@ -324,12 +367,13 @@ export default function CostsManager() {
 							<th>Tipo</th>
 							<th>Monto</th>
 							<th>Frecuencia</th>
+							<th>Proveedor</th>
 							<th className='text-center'>Acciones</th>
 						</tr>
 					</thead>
 					<tbody>
 						{loading ? (
-							<tr><td colSpan='6' className='empty-cell'>Cargando...</td></tr>
+							<tr><td colSpan='7' className='empty-cell'>Cargando...</td></tr>
 						) : costs.length > 0 ? (
 							costs.map((c) =>
 								editingId === c.id ? (
@@ -358,6 +402,15 @@ export default function CostsManager() {
 												<option value='YEARLY'>Anual</option>
 											</select>
 										</td>
+										<td data-label='Proveedor'>
+											<select value={editForm.proveedorId}
+												onChange={(e) => setEditForm({...editForm, proveedorId: e.target.value})}>
+												<option value=''>Sin proveedor</option>
+												{proveedores.map((proveedor) => (
+													<option key={proveedor.id} value={proveedor.id}>{proveedor.nombre}</option>
+												))}
+											</select>
+										</td>
 										<td className='text-center' data-label='Acciones'>
 											<div className='table-actions centered'>
 												<button className='button-green' onClick={() => saveEdit(c.id)}>Guardar</button>
@@ -381,6 +434,9 @@ export default function CostsManager() {
 												</span>
 											) : 'Única vez'}
 										</td>
+										<td data-label='Proveedor'>
+											{c.proveedorNombre || proveedores.find((proveedor) => proveedor.id === c.proveedorId)?.nombre || '-'}
+										</td>
 										<td className='text-center' data-label='Acciones'>
 											<div className='table-actions centered'>
 												<button className='btn-pill'
@@ -392,7 +448,7 @@ export default function CostsManager() {
 								)
 							)
 						) : (
-							<tr><td colSpan='6' className='empty-cell'>
+							<tr><td colSpan='7' className='empty-cell'>
 								No hay gastos para el período seleccionado.
 							</td></tr>
 						)}

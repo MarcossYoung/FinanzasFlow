@@ -1810,12 +1810,25 @@ main,
 	width: 100%;
 }
 
+.stock-adjust-inline {
+	flex-wrap: wrap;
+}
+
+.stock-adjust-delta-input {
+	max-width: 110px;
+}
+
 .table-actions.centered {
 	justify-content: center;
 }
 
 .amount-cell,
 .pagination-current {
+	font-weight: 700;
+}
+
+.low-stock-cell {
+	color: #d63031;
 	font-weight: 700;
 }
 
