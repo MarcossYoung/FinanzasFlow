@@ -50,6 +50,12 @@ public class OperatorController {
         return ResponseEntity.ok(tenantService.activityByMonth());
     }
 
+    @GetMapping("/tenants/{id}/activity/monthly")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<MonthlyActivityCount>> tenantActivityMonthly(@PathVariable Long id) {
+        return ResponseEntity.ok(tenantService.activityByMonthForTenant(id));
+    }
+
     @PostMapping("/tenants")
     public ResponseEntity<TenantOperationalSummary> create(@RequestBody CreateTenantRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(tenantService.create(request));

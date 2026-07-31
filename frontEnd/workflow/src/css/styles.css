@@ -2180,29 +2180,7 @@ main,
 .operator-action-table th, .operator-action-table td { padding: 0.75rem; text-align: left; border-top: 1px solid var(--color-border-light); }
 .operator-action-table th { background: var(--color-border-light); font-weight: 600; }
 .operator-action-table tbody tr:hover { background: var(--color-bg); }
-.operator-monthly-list {
-	display: grid;
-	gap: 0.65rem;
-}
-.operator-monthly-row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	padding: 0.75rem;
-	border: 1px solid var(--color-border-light);
-	border-radius: var(--radius-sm);
-	background: var(--color-bg);
-}
-.operator-monthly-row span {
-	color: var(--color-text-muted);
-	font-size: 0.85rem;
-	font-weight: 700;
-}
-.operator-monthly-row strong {
-	color: var(--color-text);
-	font-size: 0.95rem;
-}
+.operator-usage-section { margin-bottom: 1.5rem; }
 
 /* Privacy policy */
 .privacy-policy {

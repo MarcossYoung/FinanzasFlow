@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import axios from 'axios';
 import {FaEdit, FaPlus, FaPowerOff, FaSave, FaTimes, FaUserPlus} from 'react-icons/fa';
 import {BASE_URL} from '../api/config';
+import UsageBarChart from '../components/usageBarChart';
 
 const emptyForm = {
 	name: '',
@@ -13,10 +14,10 @@ const emptyForm = {
 
 export default function OperatorPage() {
 	const [tenants, setTenants] = useState([]);
-	const [activity, setActivity] = useState([]);
+	const [monthlyActivity, setMonthlyActivity] = useState([]);
 	const [selectedTenant, setSelectedTenant] = useState(null);
 	const [loading, setLoading] = useState(true);
-	const [activityLoading, setActivityLoading] = useState(false);
+	const [monthlyLoading, setMonthlyLoading] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState('');
 	const [formMode, setFormMode] = useState('create');
@@ -45,17 +46,17 @@ export default function OperatorPage() {
 		}
 	}, []);
 
-	const fetchActivity = useCallback(async (tenantId) => {
-		setActivityLoading(true);
+	const fetchMonthlyActivity = useCallback(async (tenantId) => {
+		setMonthlyLoading(true);
 		try {
-			const res = await axios.get(`${BASE_URL}/api/operator/tenants/${tenantId}/activity`, {
+			const res = await axios.get(`${BASE_URL}/api/operator/tenants/${tenantId}/activity/monthly`, {
 				headers: authHeaders(),
 			});
-			setActivity(res.data);
+			setMonthlyActivity(res.data);
 		} catch {
-			setActivity([]);
+			setMonthlyActivity([]);
 		} finally {
-			setActivityLoading(false);
+			setMonthlyLoading(false);
 		}
 	}, []);
 
@@ -69,7 +70,7 @@ export default function OperatorPage() {
 
 	const handleSelectTenant = (tenant) => {
 		setSelectedTenant(tenant);
-		fetchActivity(tenant.id);
+		fetchMonthlyActivity(tenant.id);
 	};
 
 	const startCreate = (open = true) => {
@@ -91,7 +92,7 @@ export default function OperatorPage() {
 			adminUsername: '',
 			adminPassword: '',
 		});
-		fetchActivity(tenant.id);
+		fetchMonthlyActivity(tenant.id);
 		setShowAddUserForm(false);
 		setAddUserMsg({text: '', type: ''});
 		setFormOpen(true);
@@ -173,18 +174,15 @@ export default function OperatorPage() {
 		}).format(new Date(value));
 	};
 
-	const monthlyCounts = useMemo(() => {
-		// TODO: replace with backend monthly aggregation for full historical counts.
-		const map = new Map();
-		for (const item of activity) {
-			if (!item.createdAt) continue;
-			const date = new Date(item.createdAt);
-			if (Number.isNaN(date.getTime())) continue;
-			const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-			map.set(key, (map.get(key) || 0) + 1);
-		}
-		return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-	}, [activity]);
+	const tenantUsageData = useMemo(() => {
+		return [...tenants]
+			.sort((a, b) => b.actionsThisMonth - a.actionsThisMonth)
+			.map((tenant) => ({label: tenant.name, value: tenant.actionsThisMonth}));
+	}, [tenants]);
+
+	const monthlyUsageData = useMemo(() => {
+		return monthlyActivity.map((entry) => ({label: entry.month, value: entry.count}));
+	}, [monthlyActivity]);
 
 	if (loading) return <div className='operator-state'>Cargando...</div>;
 
@@ -198,6 +196,13 @@ export default function OperatorPage() {
 				</button>
 			</div>
 			{error && <p className='operator-error' role='alert'>{error}</p>}
+
+			{tenants.length > 0 && (
+				<section className='operator-action-section operator-usage-section'>
+					<h2>Uso por cliente <span>(acciones este mes)</span></h2>
+					<UsageBarChart data={tenantUsageData} />
+				</section>
+			)}
 
 			<form
 				ref={formRef}
@@ -320,18 +325,11 @@ export default function OperatorPage() {
 			)}
 
 			{selectedTenant && <section className='operator-action-section'>
-				<h2>Actividad reciente - <span>{selectedTenant.name}</span></h2>
-				{activityLoading ? <p className='operator-state'>Cargando actividad...</p> : activity.length === 0 ? (
+				<h2>Actividad mensual - <span>{selectedTenant.name}</span></h2>
+				{monthlyLoading ? <p className='operator-state'>Cargando actividad...</p> : monthlyUsageData.length === 0 ? (
 					<p className='operator-state'>Sin actividad registrada.</p>
 				) : (
-					<div className='operator-monthly-list'>
-						{monthlyCounts.map(([month, count]) => (
-							<div className='operator-monthly-row' key={month}>
-								<span>{month}</span>
-								<strong>{count} {count === 1 ? 'acción' : 'acciones'}</strong>
-							</div>
-						))}
-					</div>
+					<UsageBarChart data={monthlyUsageData} />
 				)}
 			</section>}
 		</div>

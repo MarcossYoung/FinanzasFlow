@@ -24,4 +24,13 @@ public interface TenantActivityRepo extends JpaRepository<TenantActivity, Long> 
             ORDER BY YEAR(a.createdAt), MONTH(a.createdAt)
             """)
     List<Object[]> countByYearMonth(@Param("from") LocalDateTime from);
+
+    @Query("""
+            SELECT YEAR(a.createdAt), MONTH(a.createdAt), COUNT(a)
+            FROM TenantActivity a
+            WHERE a.tenant.id = :tenantId AND a.createdAt >= :from
+            GROUP BY YEAR(a.createdAt), MONTH(a.createdAt)
+            ORDER BY YEAR(a.createdAt), MONTH(a.createdAt)
+            """)
+    List<Object[]> countByYearMonthForTenant(@Param("tenantId") Long tenantId, @Param("from") LocalDateTime from);
 }
