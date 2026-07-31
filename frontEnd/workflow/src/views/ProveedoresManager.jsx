@@ -211,6 +211,7 @@ export default function ProveedoresManager() {
 				<div className='costs-table-header'>
 					<h3 className='card-section-title'>Listado de Proveedores</h3>
 				</div>
+				<div className='costs-table-scroll'>
 				<table className='orders-table mobile-card-table'>
 					<thead>
 						<tr>
@@ -316,6 +317,7 @@ export default function ProveedoresManager() {
 						)}
 					</tbody>
 				</table>
+				</div>
 
 				<div className='pagination-controls'>
 					<button

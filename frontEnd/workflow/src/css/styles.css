@@ -1809,6 +1809,13 @@ main,
 	flex-shrink: 0;
 }
 
+.costs-table-scroll {
+	width: 100%;
+	overflow-x: auto;
+	scrollbar-width: thin;
+	scrollbar-color: #00b894 #f1f2f6;
+}
+
 .costs-table-header {
 	padding: 1.25rem 1.5rem;
 	border-bottom: 1px solid var(--color-border-light);
