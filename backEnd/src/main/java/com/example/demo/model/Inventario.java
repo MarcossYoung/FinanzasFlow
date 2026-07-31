@@ -47,4 +47,7 @@ public class Inventario {
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    @Column(name = "serial_tracked", nullable = false)
+    private Boolean serialTracked;
 }

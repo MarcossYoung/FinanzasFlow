@@ -225,6 +225,11 @@ export default function Finance() {
 						value={formatPercent(financeData.grossMarginPct)}
 						borderColor='#fdcb6e'
 					/>
+					<StatCard
+						title='Valor de Inventario'
+						value={formatMoney(financeData.inventoryValue)}
+						borderColor='#636e72'
+					/>
 				</div>
 
 				<h3 className='card-section-title'>Burn Rate</h3>

@@ -23,5 +23,6 @@ public record FinanceDashboardResponse(
         BigDecimal netBurnRate,
         BigDecimal grossMarginPct,
         BigDecimal openingBalance,
-        BigDecimal closingBalance
+        BigDecimal closingBalance,
+        BigDecimal inventoryValue
 ) {}

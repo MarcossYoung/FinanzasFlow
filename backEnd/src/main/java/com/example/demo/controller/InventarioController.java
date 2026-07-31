@@ -23,6 +23,11 @@ public class InventarioController {
         return ResponseEntity.ok(inventarioService.findByTenant());
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<List<InventarioResponse>> search(@RequestParam String q) {
+        return ResponseEntity.ok(inventarioService.search(q));
+    }
+
     @PostMapping
     public ResponseEntity<InventarioResponse> create(@RequestBody InventarioCreateRequest req) {
         return ResponseEntity.ok(inventarioService.create(req));

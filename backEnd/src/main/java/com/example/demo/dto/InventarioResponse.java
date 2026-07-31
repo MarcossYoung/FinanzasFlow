@@ -16,7 +16,8 @@ public record InventarioResponse(
         BigDecimal stockMinimo,
         Long proveedorId,
         String proveedorNombre,
-        Boolean activo
+        Boolean activo,
+        Boolean serialTracked
 ) {
     public static InventarioResponse from(Inventario i) {
         return new InventarioResponse(
@@ -31,7 +32,8 @@ public record InventarioResponse(
                 i.getStockMinimo(),
                 i.getProveedor() != null ? i.getProveedor().getId() : null,
                 i.getProveedor() != null ? i.getProveedor().getNombre() : null,
-                i.getActivo()
+                i.getActivo(),
+                i.getSerialTracked()
         );
     }
 }

@@ -7,6 +7,7 @@ import com.example.demo.model.Invoice;
 import com.example.demo.model.OrderPayments;
 import com.example.demo.repository.CostRepo;
 import com.example.demo.repository.InvoiceLineItemRepo;
+import com.example.demo.repository.InventarioRepo;
 import com.example.demo.repository.PaymentRepo;
 import com.example.demo.repository.InvoiceRepo;
 import org.springframework.stereotype.Service;
@@ -27,14 +28,17 @@ public class FinanceService {
     private final CostRepo costsRepository;
     private final InvoiceLineItemRepo invoiceLineItemRepository;
     private final CashPositionService cashPositionService;
+    private final InventarioRepo inventarioRepo;
 
     public FinanceService(InvoiceRepo InvoiceRepository, PaymentRepo paymentRepository, CostRepo costsRepository,
-                          InvoiceLineItemRepo invoiceLineItemRepository, CashPositionService cashPositionService) {
+                          InvoiceLineItemRepo invoiceLineItemRepository, CashPositionService cashPositionService,
+                          InventarioRepo inventarioRepo) {
         this.InvoiceRepository = InvoiceRepository;
         this.paymentRepository = paymentRepository;
         this.costsRepository = costsRepository;
         this.invoiceLineItemRepository = invoiceLineItemRepository;
         this.cashPositionService = cashPositionService;
+        this.inventarioRepo = inventarioRepo;
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +98,11 @@ public class FinanceService {
         BigDecimal openingBalance = cashPositionService.openingBalanceAsOf(from, tenantId);
         BigDecimal closingBalance = openingBalance.add(tDep).subtract(tExp);
 
+        BigDecimal inventoryValue = inventarioRepo.findByTenant_IdAndActivoTrue(tenantId).stream()
+                .map(item -> nz(item.getCantidad()).multiply(nz(item.getCostoUnitario())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+
         long rangeDays = ChronoUnit.DAYS.between(from, to) + 1;
         BigDecimal monthsInRange = BigDecimal.valueOf(rangeDays)
                 .divide(BigDecimal.valueOf(30), 10, RoundingMode.HALF_UP);
@@ -118,7 +127,8 @@ public class FinanceService {
                 netBurnRate,
                 grossMarginPct,
                 openingBalance,
-                closingBalance
+                closingBalance,
+                inventoryValue
         );
     }
 

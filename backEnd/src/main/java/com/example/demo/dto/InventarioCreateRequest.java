@@ -10,6 +10,7 @@ public record InventarioCreateRequest(
         BigDecimal precioVenta,
         BigDecimal cantidad,
         BigDecimal stockMinimo,
-        Long proveedorId
+        Long proveedorId,
+        Boolean serialTracked
 ) {
 }
