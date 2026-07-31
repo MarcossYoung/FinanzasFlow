@@ -8,6 +8,8 @@ import com.example.demo.config.TenantContext;
 import com.example.demo.exceptions.ResourceNotFoundException;
 import com.example.demo.model.*;
 import com.example.demo.repository.CustomerRepo;
+import com.example.demo.repository.InventarioRepo;
+import com.example.demo.repository.InventoryUnitRepo;
 import com.example.demo.repository.PaymentRepo;
 import com.example.demo.repository.InvoiceRepo;
 import com.example.demo.repository.TenantRepo;
@@ -23,7 +25,10 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoField;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,6 +42,9 @@ public class InvoiceService {
     private final TenantRepo tenantRepo;
     private final UserRepo userRepo;
     private final ActivityLogService activityLogService;
+    private final InventarioRepo inventarioRepo;
+    private final InventoryUnitRepo inventoryUnitRepo;
+    private final InventoryUnitService inventoryUnitService;
 
     public InvoiceService(InvoiceRepo InvoiceRepo,
                           OrderTrackingRepo orderTrackingRepo,
@@ -45,7 +53,10 @@ public class InvoiceService {
                           CustomerRepo customerRepo,
                           TenantRepo tenantRepo,
                           UserRepo userRepo,
-                          ActivityLogService activityLogService) {
+                          ActivityLogService activityLogService,
+                          InventarioRepo inventarioRepo,
+                          InventoryUnitRepo inventoryUnitRepo,
+                          InventoryUnitService inventoryUnitService) {
         this.InvoiceRepo = InvoiceRepo;
         this.orderTrackingRepo = orderTrackingRepo;
         this.userService = userService;
@@ -54,6 +65,9 @@ public class InvoiceService {
         this.tenantRepo = tenantRepo;
         this.userRepo = userRepo;
         this.activityLogService = activityLogService;
+        this.inventarioRepo = inventarioRepo;
+        this.inventoryUnitRepo = inventoryUnitRepo;
+        this.inventoryUnitService = inventoryUnitService;
     }
 
     // ---------------- CREATE ----------------
@@ -107,13 +121,14 @@ public class InvoiceService {
             p.setCustomer(customer);
         }
         p.setClientPhone(req.clientPhone());
-        replaceLineItems(p, req.lineItems());
+        List<LineItemPlan> stockPlans = prepareLineItems(p, req.lineItems());
         p.setPrecio(resolveInvoiceTotal(req.precio(), p));
         if (initialPaymentStatus != null) {
             p.setPagoStatus(initialPaymentStatus);
         }
 
         Invoice saved = InvoiceRepo.save(p);
+        applyStockConsumption(stockPlans);
 
         // OrderTracking creation
         OrderTracking tracking = new OrderTracking();
@@ -160,12 +175,14 @@ public class InvoiceService {
 
     // ---------------- UPDATE ----------------
 
+    @Transactional
     public InvoiceResponse update(Long id, InvoiceUpdateDto dto) throws ResourceNotFoundException {
         Invoice Invoice = findOwnedInvoice(id);
 
-        applyProductUpdates(Invoice, dto);
+        List<LineItemPlan> stockPlans = applyProductUpdates(Invoice, dto);
 
         Invoice saved = InvoiceRepo.save(Invoice);
+        applyStockConsumption(stockPlans);
 
         // ----- CREATE PAYMENT: RESTO -----
         if (dto.getAmount() != null) {
@@ -182,7 +199,7 @@ public class InvoiceService {
         return InvoiceResponse.from(saved);
     }
 
-    private void applyProductUpdates(Invoice Invoice, InvoiceUpdateDto dto) {
+    private List<LineItemPlan> applyProductUpdates(Invoice Invoice, InvoiceUpdateDto dto) {
         if (dto.getTitulo() != null) Invoice.setTitulo(dto.getTitulo());
         if (dto.getNotas() != null) Invoice.setNotas(dto.getNotas());
         if (dto.getFoto() != null) Invoice.setFoto(dto.getFoto());
@@ -191,8 +208,9 @@ public class InvoiceService {
         if (dto.getCustomerId() != null) {
             customerRepo.findByIdAndTenant_Id(dto.getCustomerId(), currentTenantId()).ifPresent(Invoice::setCustomer);
         }
+        List<LineItemPlan> stockPlans = List.of();
         if (dto.getLineItems() != null) {
-            replaceLineItems(Invoice, dto.getLineItems());
+            stockPlans = prepareLineItems(Invoice, dto.getLineItems());
             Invoice.setPrecio(resolveInvoiceTotal(dto.getPrecio(), Invoice));
         } else if (dto.getPrecio() != null) {
             Invoice.setPrecio(dto.getPrecio());
@@ -215,11 +233,19 @@ public class InvoiceService {
             if (dto.getOrderTrackingStatus() != null) tracking.setStatus(dto.getOrderTrackingStatus());
             tracking.setUpdateAt(LocalDateTime.now());
         }
+
+        return stockPlans;
     }
 
-    private void replaceLineItems(Invoice invoice, List<InvoiceLineItemRequest> rows) {
+    private record LineItemPlan(InvoiceLineItem item, Inventario producto, BigDecimal quantity, List<Long> unitIds) {
+    }
+
+    private List<LineItemPlan> prepareLineItems(Invoice invoice, List<InvoiceLineItemRequest> rows) {
+        restockExistingLineItems(invoice.getLineItems());
         invoice.getLineItems().clear();
-        if (rows == null) return;
+
+        List<LineItemPlan> plans = new ArrayList<>();
+        if (rows == null) return plans;
 
         for (InvoiceLineItemRequest row : rows) {
             if (row == null || row.description() == null || row.description().isBlank()) {
@@ -238,7 +264,107 @@ public class InvoiceService {
             item.setQuantity(quantity);
             item.setUnitPrice(unitPrice);
             item.setSubtotal(quantity.multiply(unitPrice).setScale(2, RoundingMode.HALF_UP));
+
+            Inventario producto = null;
+            if (row.productoId() != null) {
+                producto = inventarioRepo.findByIdAndTenant_Id(row.productoId(), currentTenantId())
+                        .orElse(null);
+                if (producto != null) {
+                    item.setProducto(producto);
+                    item.setCostoUnitarioSnapshot(producto.getCostoUnitario());
+                }
+            }
             invoice.getLineItems().add(item);
+            if (producto != null) {
+                plans.add(new LineItemPlan(item, producto, quantity, row.inventoryUnitIds()));
+            }
+        }
+        return plans;
+    }
+
+    /**
+     * Restores stock for line items that are about to be removed/replaced (invoice edit or delete),
+     * before {@code orphanRemoval} deletes them. Must run before the old line items are cleared/lost.
+     */
+    private void restockExistingLineItems(List<InvoiceLineItem> oldItems) {
+        if (oldItems == null || oldItems.isEmpty()) return;
+
+        List<Long> oldItemIds = oldItems.stream()
+                .map(InvoiceLineItem::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        Map<Long, List<InventoryUnit>> unitsByLineItem = oldItemIds.isEmpty()
+                ? Map.of()
+                : inventoryUnitRepo.findByInvoiceLineItem_IdIn(oldItemIds).stream()
+                        .collect(Collectors.groupingBy(u -> u.getInvoiceLineItem().getId()));
+
+        for (InvoiceLineItem old : oldItems) {
+            Inventario producto = old.getProducto();
+            if (producto == null) continue;
+
+            if (Boolean.TRUE.equals(producto.getSerialTracked())) {
+                List<InventoryUnit> units = unitsByLineItem.getOrDefault(old.getId(), List.of());
+                for (InventoryUnit unit : units) {
+                    unit.setStatus(InventoryUnitStatus.IN_STOCK);
+                    unit.setInvoiceLineItem(null);
+                    unit.setSoldAt(null);
+                    inventoryUnitRepo.save(unit);
+                }
+                if (!units.isEmpty()) {
+                    inventoryUnitService.refreshDerivedCantidad(producto);
+                }
+            } else {
+                BigDecimal current = producto.getCantidad() != null ? producto.getCantidad() : BigDecimal.ZERO;
+                BigDecimal oldQuantity = old.getQuantity() != null ? old.getQuantity() : BigDecimal.ZERO;
+                producto.setCantidad(current.add(oldQuantity));
+                inventarioRepo.save(producto);
+            }
+        }
+    }
+
+    /**
+     * Consumes stock for newly-assigned line items. Must run after the invoice (and its line items)
+     * have been persisted, since serial-tracked units link back to the line item's generated id.
+     */
+    private void applyStockConsumption(List<LineItemPlan> plans) {
+        for (LineItemPlan plan : plans) {
+            Inventario producto = plan.producto();
+            if (Boolean.TRUE.equals(producto.getSerialTracked())) {
+                List<Long> unitIds = plan.unitIds() != null ? plan.unitIds() : List.of();
+                if (BigDecimal.valueOf(unitIds.size()).compareTo(plan.quantity()) != 0) {
+                    throw new IllegalArgumentException(
+                            "Debe seleccionar exactamente " + plan.quantity() + " unidad(es) para " + producto.getNombre());
+                }
+                List<InventoryUnit> units = unitIds.isEmpty()
+                        ? List.of()
+                        : inventoryUnitRepo.findByIdInAndTenant_Id(unitIds, currentTenantId());
+                if (units.size() != unitIds.size()) {
+                    throw new IllegalArgumentException("Una o mas unidades seleccionadas no existen");
+                }
+                for (InventoryUnit unit : units) {
+                    if (unit.getInventario() == null || !unit.getInventario().getId().equals(producto.getId())) {
+                        throw new IllegalArgumentException("La unidad " + unit.getSerial() + " no pertenece al producto seleccionado");
+                    }
+                    if (unit.getStatus() != InventoryUnitStatus.IN_STOCK) {
+                        throw new IllegalArgumentException("La unidad " + unit.getSerial() + " ya fue vendida o no esta disponible");
+                    }
+                    unit.setStatus(InventoryUnitStatus.SOLD);
+                    unit.setInvoiceLineItem(plan.item());
+                    unit.setSoldAt(LocalDateTime.now());
+                    inventoryUnitRepo.save(unit);
+                }
+                if (!units.isEmpty()) {
+                    inventoryUnitService.refreshDerivedCantidad(producto);
+                }
+            } else {
+                BigDecimal available = producto.getCantidad() != null ? producto.getCantidad() : BigDecimal.ZERO;
+                if (available.compareTo(plan.quantity()) < 0) {
+                    throw new IllegalArgumentException("Stock insuficiente para " + producto.getNombre()
+                            + ": disponible " + available + ", solicitado " + plan.quantity());
+                }
+                producto.setCantidad(available.subtract(plan.quantity()));
+                inventarioRepo.save(producto);
+            }
         }
     }
 
@@ -262,8 +388,11 @@ public class InvoiceService {
 
     // ---------------- DELETE ----------------
 
+    @Transactional
     public boolean delete(Long id) throws ResourceNotFoundException {
         Invoice Invoice = findOwnedInvoice(id);
+
+        restockExistingLineItems(Invoice.getLineItems());
 
         orderTrackingRepo.findByInvoice_Id(id).ifPresent(orderTrackingRepo::delete);
 

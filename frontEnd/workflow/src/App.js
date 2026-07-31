@@ -29,6 +29,8 @@ const OperatorPage = lazy(() => import('./views/OperatorPage'));
 const InvoicesUnpaid = lazy(() => import('./views/invoicesUnpaid'));
 const Finances = lazy(() => import('./views/finances'));
 const CostsManager = lazy(() => import('./views/CostsManager'));
+const ProveedoresManager = lazy(() => import('./views/ProveedoresManager'));
+const InventarioManager = lazy(() => import('./views/InventarioManager'));
 const Customers = lazy(() => import('./views/customers'));
 const PrivacyPolicy = lazy(() => import('./views/PrivacyPolicy'));
 
@@ -126,6 +128,34 @@ function App() {
                                     <Sidebar />
                                     <div className='main-content'>
                                         <CostsManager />
+                                    </div>
+                                </RoleRoute>
+                            }
+                        />
+                        <Route
+                            path='/proveedores'
+                            element={
+                                <RoleRoute
+                                    user={user}
+                                    allowedRoles={['ADMIN']}
+                                >
+                                    <Sidebar />
+                                    <div className='main-content'>
+                                        <ProveedoresManager />
+                                    </div>
+                                </RoleRoute>
+                            }
+                        />
+                        <Route
+                            path='/inventario'
+                            element={
+                                <RoleRoute
+                                    user={user}
+                                    allowedRoles={['ADMIN']}
+                                >
+                                    <Sidebar />
+                                    <div className='main-content'>
+                                        <InventarioManager />
                                     </div>
                                 </RoleRoute>
                             }

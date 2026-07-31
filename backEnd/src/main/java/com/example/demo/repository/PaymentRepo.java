@@ -23,6 +23,8 @@ public interface PaymentRepo extends JpaRepository<OrderPayments, Long> {
 
     List<OrderPayments> findByPaymentDateLessThanEqualAndTenant_Id(LocalDate to, Long tenantId);
 
+    List<OrderPayments> findByPaymentDateBeforeAndTenant_Id(LocalDate before, Long tenantId);
+
     Optional<OrderPayments> findByIdAndTenant_Id(Long id, Long tenantId);
 
     // FIX: Standardized to use 'fecha' and 'valor'

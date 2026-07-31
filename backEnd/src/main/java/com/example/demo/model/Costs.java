@@ -51,4 +51,9 @@ public class Costs {
     @JsonIgnore
     private AppUser owner;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "proveedor_id")
+    @JsonIgnore
+    private Proveedor proveedor;
+
 }

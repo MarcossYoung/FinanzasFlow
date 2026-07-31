@@ -36,6 +36,8 @@ export default function Sidebar() {
 					<div className='sidebar-group sidebar-group-secondary'>
 						<span className='sidebar-group-label'>Gestion</span>
 						<NavLink to='/costs' className={linkClass}>Costos</NavLink>
+						<NavLink to='/proveedores' className={linkClass}>Proveedores</NavLink>
+						<NavLink to='/inventario' className={linkClass}>Inventario</NavLink>
 						<NavLink className={linkClass} to='/admin'>Panel Admin</NavLink>
 					</div>
 				)}

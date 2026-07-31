@@ -81,8 +81,13 @@ export default function FinanceReportPdf({
 		{label: 'Ingresos Totales', value: formatMoney(financeData.tInc), color: '#00b894'},
 		{label: 'Efectivo Recibido', value: formatMoney(financeData.tDep), color: '#0984e3'},
 		{label: 'Pendiente de Cobro', value: formatMoney(financeData.pendienteCobro), color: '#e17055'},
+		{label: 'Saldo Inicial', value: formatMoney(financeData.openingBalance), color: '#74b9ff'},
+		{label: 'Saldo Final', value: formatMoney(financeData.closingBalance), color: '#a29bfe'},
 		{label: 'Gastos Operativos', value: formatMoney(financeData.tExp), color: '#ff7675'},
+		{label: 'CMV', value: formatMoney(financeData.tCogs), color: '#00cec9'},
+		{label: 'Ganancia Bruta', value: formatMoney(financeData.grossProfit), color: '#55efc4'},
 		{label: 'Ganancia Neta', value: formatMoney(financeData.netProfit), color: '#6c5ce7'},
+		{label: 'Margen Bruto', value: `${Number(financeData.grossMarginPct ?? 0).toFixed(1)}%`, color: '#fdcb6e'},
 		{label: 'Burn Rate Bruto', value: formatMoney(financeData.grossBurnRate), color: '#d63031'},
 		{label: 'Burn Rate Neto', value: formatMoney(financeData.netBurnRate), color: '#e17055'},
 	];

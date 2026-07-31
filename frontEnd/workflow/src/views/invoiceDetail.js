@@ -62,7 +62,7 @@ export default function InvoiceDetail() {
 				null,
 				{params: {status}, headers: authHeaders()},
 			);
-			setInvoice((prev) => ({...prev, orderTrackingStatus: status}));
+			await loadInvoice();
 		} catch (err) {
 			console.error(err);
 			alert('No se pudo actualizar el estado.');

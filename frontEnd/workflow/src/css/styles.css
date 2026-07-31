@@ -1179,6 +1179,22 @@ main,
 	color: #2d3436;
 }
 
+.line-item-units-picker {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	padding: 0.25rem 0 0.5rem 0.25rem;
+	margin-top: -0.25rem;
+}
+
+.line-item-unit-option {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.85rem;
+	font-weight: normal;
+}
+
 .line-items-total strong {
 	font-size: 1.25rem;
 }
@@ -1810,12 +1826,25 @@ main,
 	width: 100%;
 }
 
+.stock-adjust-inline {
+	flex-wrap: wrap;
+}
+
+.stock-adjust-delta-input {
+	max-width: 110px;
+}
+
 .table-actions.centered {
 	justify-content: center;
 }
 
 .amount-cell,
 .pagination-current {
+	font-weight: 700;
+}
+
+.low-stock-cell {
+	color: #d63031;
 	font-weight: 700;
 }
 
@@ -2797,4 +2826,46 @@ main,
 .customer-picker-meta {
   color: var(--color-text-muted);
   font-size: 0.78rem;
+}
+
+/* IMEI/serial search (InventarioManager) */
+.imei-search-panel {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.imei-search-panel input[type='text'] {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.imei-lookup-result {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border, #dfe4ea);
+  border-radius: 8px;
+  background: var(--color-surface, #fff);
+}
+
+.checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: normal;
+}
+
+.form-hint {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  margin-top: 0.25rem;
+}
+
+.units-panel-row td {
+  background: var(--color-surface-hover, rgba(0, 184, 148, 0.04));
+}
+
+.units-subtable {
+  width: 100%;
+  margin: 0;
 }

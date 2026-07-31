@@ -69,6 +69,7 @@ public class CostAutomationService {
         newCost.setReason(original.getReason() + " (Auto)"); // Para identificarlo
         newCost.setCostType(original.getCostType());
         newCost.setFrequency(original.getFrequency()); // Sigue siendo recurrente para el mes que viene
+        newCost.setProveedor(original.getProveedor());
 
         costRepo.save(newCost);
         System.out.println("Gasto recurrente generado: " + newCost.getReason());

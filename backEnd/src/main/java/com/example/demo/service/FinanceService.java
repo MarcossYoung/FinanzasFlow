@@ -6,6 +6,8 @@ import com.example.demo.model.Costs;
 import com.example.demo.model.Invoice;
 import com.example.demo.model.OrderPayments;
 import com.example.demo.repository.CostRepo;
+import com.example.demo.repository.InvoiceLineItemRepo;
+import com.example.demo.repository.InventarioRepo;
 import com.example.demo.repository.PaymentRepo;
 import com.example.demo.repository.InvoiceRepo;
 import org.springframework.stereotype.Service;
@@ -24,11 +26,19 @@ public class FinanceService {
     private final InvoiceRepo InvoiceRepository;
     private final PaymentRepo paymentRepository;
     private final CostRepo costsRepository;
+    private final InvoiceLineItemRepo invoiceLineItemRepository;
+    private final CashPositionService cashPositionService;
+    private final InventarioRepo inventarioRepo;
 
-    public FinanceService(InvoiceRepo InvoiceRepository, PaymentRepo paymentRepository, CostRepo costsRepository) {
+    public FinanceService(InvoiceRepo InvoiceRepository, PaymentRepo paymentRepository, CostRepo costsRepository,
+                          InvoiceLineItemRepo invoiceLineItemRepository, CashPositionService cashPositionService,
+                          InventarioRepo inventarioRepo) {
         this.InvoiceRepository = InvoiceRepository;
         this.paymentRepository = paymentRepository;
         this.costsRepository = costsRepository;
+        this.invoiceLineItemRepository = invoiceLineItemRepository;
+        this.cashPositionService = cashPositionService;
+        this.inventarioRepo = inventarioRepo;
     }
 
     @Transactional(readOnly = true)
@@ -79,9 +89,19 @@ public class FinanceService {
                 .map(FinanceService::nz)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal pendienteCobro = tIncToDate.subtract(tDepToDate).max(BigDecimal.ZERO);
-        BigDecimal tCogs = BigDecimal.ZERO;
-        BigDecimal grossProfit = tInc;
+        BigDecimal tCogs = nz(invoiceLineItemRepository.sumCogsByTenantAndDateRange(tenantId, from, to));
+        BigDecimal grossProfit = tInc.subtract(tCogs);
         BigDecimal netProfit = tInc.subtract(tExp);
+        BigDecimal grossMarginPct = tInc.signum() == 0
+                ? BigDecimal.ZERO
+                : grossProfit.divide(tInc, 4, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100));
+        BigDecimal openingBalance = cashPositionService.openingBalanceAsOf(from, tenantId);
+        BigDecimal closingBalance = openingBalance.add(tDep).subtract(tExp);
+
+        BigDecimal inventoryValue = inventarioRepo.findByTenant_IdAndActivoTrue(tenantId).stream()
+                .map(item -> nz(item.getCantidad()).multiply(nz(item.getCostoUnitario())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
 
         long rangeDays = ChronoUnit.DAYS.between(from, to) + 1;
         BigDecimal monthsInRange = BigDecimal.valueOf(rangeDays)
@@ -104,7 +124,11 @@ public class FinanceService {
                 customerStats,
                 pendienteCobro,
                 grossBurnRate,
-                netBurnRate
+                netBurnRate,
+                grossMarginPct,
+                openingBalance,
+                closingBalance,
+                inventoryValue
         );
     }
 

@@ -11,6 +11,7 @@ public record CostCreateRequest(
         BigDecimal amount,
         String reason,
         CostType costType,
-        PaymentFrequency frequency
+        PaymentFrequency frequency,
+        Long proveedorId
 ) {
 }

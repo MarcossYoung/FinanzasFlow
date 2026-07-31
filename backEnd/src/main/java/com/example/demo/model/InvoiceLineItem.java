@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Setter
 @Getter
@@ -35,4 +37,16 @@ public class InvoiceLineItem {
 
     @Column(name = "subtotal", nullable = false, precision = 12, scale = 2)
     private BigDecimal subtotal;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "producto_id")
+    @JsonIgnore
+    private Inventario producto;
+
+    @Column(name = "costo_unitario_snapshot", precision = 14, scale = 2)
+    private BigDecimal costoUnitarioSnapshot;
+
+    @OneToMany(mappedBy = "invoiceLineItem", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<InventoryUnit> soldUnits = new ArrayList<>();
 }

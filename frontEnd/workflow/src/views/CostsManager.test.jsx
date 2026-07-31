@@ -8,15 +8,17 @@ jest.mock('../components/statCard', () => ({title}) => <div>{title}</div>);
 jest.mock('../components/expensesPieChart', () => () => <div>Gráfico de costos</div>);
 
 test('keeps reporting visible and reveals manual cost entry on demand', async () => {
-	axios.get.mockImplementation((url) => Promise.resolve(url.endsWith('/summary')
-		? {data: {total: 0, breakdown: []}}
-		: {data: {content: [], totalPages: 0}}));
+	axios.get.mockImplementation((url) => {
+		if (url.endsWith('/summary')) return Promise.resolve({data: {total: 0, breakdown: []}});
+		if (url.endsWith('/api/proveedores')) return Promise.resolve({data: []});
+		return Promise.resolve({data: {content: [], totalPages: 0}});
+	});
 	render(
 		<UserContext.Provider value={{user: {token: 'token'}}}>
 			<CostsManager />
 		</UserContext.Provider>,
 	);
-	await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
+	await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(3));
 	expect(screen.getByText('Distribución por Tipo')).toBeInTheDocument();
 	expect(screen.getByText('Gastos del Período')).toBeInTheDocument();
 	expect(screen.queryByPlaceholderText('0.00')).not.toBeInTheDocument();
