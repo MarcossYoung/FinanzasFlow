@@ -4,10 +4,12 @@ import com.example.demo.config.TenantContext;
 import com.example.demo.dto.FinanceDashboardResponse;
 import com.example.demo.model.Costs;
 import com.example.demo.model.CostType;
+import com.example.demo.model.Inventario;
 import com.example.demo.model.Invoice;
 import com.example.demo.model.OrderPayments;
 import com.example.demo.repository.CostRepo;
 import com.example.demo.repository.InvoiceLineItemRepo;
+import com.example.demo.repository.InventarioRepo;
 import com.example.demo.repository.InvoiceRepo;
 import com.example.demo.repository.PaymentRepo;
 import org.junit.jupiter.api.AfterEach;
@@ -29,8 +31,9 @@ class FinanceServiceTest {
     private final CostRepo costRepo = mock(CostRepo.class);
     private final InvoiceLineItemRepo invoiceLineItemRepo = mock(InvoiceLineItemRepo.class);
     private final CashPositionService cashPositionService = mock(CashPositionService.class);
+    private final InventarioRepo inventarioRepo = mock(InventarioRepo.class);
     private final FinanceService financeService =
-            new FinanceService(invoiceRepo, paymentRepo, costRepo, invoiceLineItemRepo, cashPositionService);
+            new FinanceService(invoiceRepo, paymentRepo, costRepo, invoiceLineItemRepo, cashPositionService, inventarioRepo);
 
     @AfterEach
     void clearTenant() {
@@ -124,11 +127,46 @@ class FinanceServiceTest {
         when(paymentRepo.findByPaymentDateLessThanEqualAndTenant_Id(to, TENANT_ID)).thenReturn(List.of());
         when(invoiceLineItemRepo.sumCogsByTenantAndDateRange(TENANT_ID, from, to)).thenReturn(BigDecimal.ZERO);
         when(cashPositionService.openingBalanceAsOf(from, TENANT_ID)).thenReturn(BigDecimal.ZERO);
+        when(inventarioRepo.findByTenant_IdAndActivoTrue(TENANT_ID)).thenReturn(List.of());
         TenantContext.set(TENANT_ID);
 
         FinanceDashboardResponse response = financeService.dashboard(from, to);
 
         assertEquals(0, new BigDecimal("1000.00").compareTo(response.grossBurnRate()));
+    }
+
+    @Test
+    void inventoryValueSumsCantidadTimesCostoUnitarioAcrossActiveItems() {
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 1, 30);
+        stub(from, to, List.of(), List.of());
+
+        Inventario item1 = new Inventario();
+        item1.setCantidad(new BigDecimal("3"));
+        item1.setCostoUnitario(new BigDecimal("100.00"));
+        Inventario item2 = new Inventario();
+        item2.setCantidad(new BigDecimal("2"));
+        item2.setCostoUnitario(new BigDecimal("50.00"));
+        when(inventarioRepo.findByTenant_IdAndActivoTrue(TENANT_ID)).thenReturn(List.of(item1, item2));
+        TenantContext.set(TENANT_ID);
+
+        FinanceDashboardResponse response = financeService.dashboard(from, to);
+
+        assertEquals(0, new BigDecimal("400.00").compareTo(response.inventoryValue()));
+    }
+
+    @Test
+    void grossProfitReflectsRealCogsFromSeededSnapshot() {
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 1, 30);
+        stub(from, to, List.of(), List.of("1000"));
+        when(invoiceLineItemRepo.sumCogsByTenantAndDateRange(TENANT_ID, from, to)).thenReturn(new BigDecimal("400.00"));
+        TenantContext.set(TENANT_ID);
+
+        FinanceDashboardResponse response = financeService.dashboard(from, to);
+
+        assertEquals(0, new BigDecimal("400.00").compareTo(response.tCogs()));
+        assertEquals(0, new BigDecimal("600.00").compareTo(response.grossProfit()));
     }
 
     private void stub(LocalDate from, LocalDate to, List<String> costAmounts, List<String> incomeAmounts) {
@@ -139,6 +177,7 @@ class FinanceServiceTest {
         when(paymentRepo.findByPaymentDateLessThanEqualAndTenant_Id(to, TENANT_ID)).thenReturn(List.of());
         when(invoiceLineItemRepo.sumCogsByTenantAndDateRange(TENANT_ID, from, to)).thenReturn(BigDecimal.ZERO);
         when(cashPositionService.openingBalanceAsOf(from, TENANT_ID)).thenReturn(BigDecimal.ZERO);
+        when(inventarioRepo.findByTenant_IdAndActivoTrue(TENANT_ID)).thenReturn(List.of());
     }
 
     private List<Costs> costsOf(LocalDate date, List<String> amounts) {

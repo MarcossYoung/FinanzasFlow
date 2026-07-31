@@ -35,6 +35,13 @@ public class InventarioService {
                 .toList();
     }
 
+    public List<InventarioResponse> search(String q) {
+        if (q == null || q.isBlank()) return List.of();
+        return inventarioRepo.searchActiveByTenant(tenantId(), q.trim()).stream()
+                .map(InventarioResponse::from)
+                .toList();
+    }
+
     @Transactional
     public InventarioResponse create(InventarioCreateRequest req) {
         if (req.nombre() == null || req.nombre().isBlank()) {
@@ -63,6 +70,9 @@ public class InventarioService {
     public InventarioResponse ajustarStock(Long id, AjustarStockRequest req) {
         Inventario item = inventarioRepo.findByIdAndTenant_Id(id, tenantId())
                 .orElseThrow(() -> new RuntimeException("Inventario item not found: " + id));
+        if (Boolean.TRUE.equals(item.getSerialTracked())) {
+            throw new IllegalArgumentException("Este producto usa seguimiento por serie; registre unidades o cambie su estado en lugar de ajustar cantidad.");
+        }
         if (req.delta() == null) {
             throw new IllegalArgumentException("El ajuste (delta) es obligatorio");
         }
@@ -88,7 +98,21 @@ public class InventarioService {
         item.setSku(req.sku());
         item.setCostoUnitario(req.costoUnitario() != null ? req.costoUnitario() : BigDecimal.ZERO);
         item.setPrecioVenta(req.precioVenta());
-        item.setCantidad(req.cantidad() != null ? req.cantidad() : BigDecimal.ZERO);
+
+        boolean serialTracked = Boolean.TRUE.equals(req.serialTracked());
+        if (serialTracked) {
+            BigDecimal currentCantidad = item.getCantidad();
+            boolean hasExistingStock = currentCantidad != null && currentCantidad.compareTo(BigDecimal.ZERO) != 0;
+            boolean requestedNonZeroStock = req.cantidad() != null && req.cantidad().compareTo(BigDecimal.ZERO) != 0;
+            if (hasExistingStock || requestedNonZeroStock) {
+                throw new IllegalArgumentException(
+                        "Vacie el stock actual antes de activar seguimiento por serie; luego registre las unidades individuales.");
+            }
+            item.setCantidad(BigDecimal.ZERO);
+        } else {
+            item.setCantidad(req.cantidad() != null ? req.cantidad() : BigDecimal.ZERO);
+        }
+        item.setSerialTracked(serialTracked);
         item.setStockMinimo(req.stockMinimo());
         if (req.proveedorId() != null) {
             Proveedor proveedor = proveedorRepo.findByIdAndTenant_Id(req.proveedorId(), tenantId())

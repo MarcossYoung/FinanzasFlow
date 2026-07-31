@@ -16,6 +16,7 @@ const emptyForm = {
 	cantidad: '',
 	stockMinimo: '',
 	proveedorId: '',
+	serialTracked: false,
 };
 
 const asList = (data) => data?.content ?? data ?? [];
@@ -34,10 +35,18 @@ const inventoryPayload = (form) => ({
 	sku: form.sku,
 	costoUnitario: toNumberOrNull(form.costoUnitario),
 	precioVenta: toNumberOrNull(form.precioVenta),
-	cantidad: toNumberOrNull(form.cantidad),
+	cantidad: form.serialTracked ? null : toNumberOrNull(form.cantidad),
 	stockMinimo: toNumberOrNull(form.stockMinimo),
 	proveedorId: form.proveedorId ? Number(form.proveedorId) : null,
+	serialTracked: !!form.serialTracked,
 });
+
+const UNIT_STATUS_LABELS = {
+	IN_STOCK: 'En Stock',
+	SOLD: 'Vendido',
+	RETURNED: 'Devuelto',
+	DEFECTIVE: 'Defectuoso',
+};
 
 const isLowStock = (item) => {
 	const minimum = Number(item.stockMinimo || 0);
@@ -58,6 +67,14 @@ export default function InventarioManager() {
 	const [formData, setFormData] = useState(emptyForm);
 	const [stockAdjustId, setStockAdjustId] = useState(null);
 	const [stockAdjustForm, setStockAdjustForm] = useState({delta: '', motivo: ''});
+	const [registerUnitsId, setRegisterUnitsId] = useState(null);
+	const [registerSerialsText, setRegisterSerialsText] = useState('');
+	const [unitsPanelId, setUnitsPanelId] = useState(null);
+	const [units, setUnits] = useState([]);
+	const [unitsLoading, setUnitsLoading] = useState(false);
+	const [imeiQuery, setImeiQuery] = useState('');
+	const [imeiResults, setImeiResults] = useState([]);
+	const [imeiLookup, setImeiLookup] = useState(null);
 
 	const fetchInventario = useCallback(async () => {
 		try {
@@ -136,6 +153,7 @@ export default function InventarioManager() {
 			cantidad: item.cantidad ?? '',
 			stockMinimo: item.stockMinimo ?? '',
 			proveedorId: item.proveedorId ?? '',
+			serialTracked: !!item.serialTracked,
 		});
 	};
 
@@ -177,6 +195,94 @@ export default function InventarioManager() {
 		}
 	};
 
+	const submitRegisterUnits = async (id) => {
+		const serials = registerSerialsText
+			.split('\n')
+			.map((s) => s.trim())
+			.filter(Boolean);
+		if (serials.length === 0) {
+			alert('Ingrese al menos un numero de serie/IMEI');
+			return;
+		}
+		try {
+			await axios.post(`${BASE_URL}/api/inventario/${id}/units`, {serials}, {
+				headers: {Authorization: `Bearer ${user.token}`},
+			});
+			setRegisterUnitsId(null);
+			setRegisterSerialsText('');
+			fetchInventario();
+			if (unitsPanelId === id) loadUnits(id);
+		} catch (err) {
+			alert(err.response?.data?.error || 'Error al registrar unidades');
+		}
+	};
+
+	const loadUnits = useCallback(async (id) => {
+		try {
+			setUnitsLoading(true);
+			const res = await axios.get(`${BASE_URL}/api/inventario/${id}/units`, {
+				headers: {Authorization: `Bearer ${user.token}`},
+			});
+			setUnits(res.data || []);
+		} catch (err) {
+			console.error('Error fetching units', err);
+		} finally {
+			setUnitsLoading(false);
+		}
+	}, [user.token]);
+
+	const toggleUnitsPanel = (item) => {
+		if (unitsPanelId === item.id) {
+			setUnitsPanelId(null);
+			setUnits([]);
+			return;
+		}
+		setUnitsPanelId(item.id);
+		loadUnits(item.id);
+	};
+
+	const changeUnitStatus = async (unitId, status) => {
+		try {
+			await axios.patch(`${BASE_URL}/api/inventario/units/${unitId}/status`, {status}, {
+				headers: {Authorization: `Bearer ${user.token}`},
+			});
+			if (unitsPanelId) loadUnits(unitsPanelId);
+			fetchInventario();
+		} catch (err) {
+			alert(err.response?.data?.error || 'Error al actualizar la unidad');
+		}
+	};
+
+	const handleImeiQueryChange = (e) => {
+		const q = e.target.value;
+		setImeiQuery(q);
+		setImeiLookup(null);
+		if (!q.trim()) {
+			setImeiResults([]);
+			return;
+		}
+		axios
+			.get(`${BASE_URL}/api/inventario/units/search`, {
+				headers: {Authorization: `Bearer ${user.token}`},
+				params: {q: q.trim()},
+			})
+			.then((res) => setImeiResults(res.data || []))
+			.catch((err) => console.error('Error searching IMEI', err));
+	};
+
+	const lookupImei = async (serial) => {
+		try {
+			const res = await axios.get(`${BASE_URL}/api/inventario/units/lookup`, {
+				headers: {Authorization: `Bearer ${user.token}`},
+				params: {serial},
+			});
+			setImeiLookup(res.data);
+			setImeiResults([]);
+		} catch (err) {
+			alert(err.response?.data?.error || 'No se encontro esa unidad');
+		}
+	};
+
 	const skuCount = items.length;
 	const lowStockCount = items.filter(isLowStock).length;
 	const totalValue = items.reduce(
@@ -194,6 +300,38 @@ export default function InventarioManager() {
 				<StatCard title='SKUs' value={skuCount} borderColor='#00b894' />
 				<StatCard title='Bajo Stock Minimo' value={lowStockCount} borderColor='#d63031' />
 				<StatCard title='Valor de Inventario' value={formatMoney(totalValue)} borderColor='#636e72' />
+			</div>
+
+			<div className='panel imei-search-panel'>
+				<h3 className='card-section-title'>Buscar por Numero de Serie / IMEI</h3>
+				<input
+					type='text'
+					placeholder='Ingrese un IMEI o parte de el'
+					value={imeiQuery}
+					onChange={handleImeiQueryChange}
+				/>
+				{imeiResults.length > 0 && (
+					<ul className='customer-picker-results imei-search-results'>
+						{imeiResults.map((r) => (
+							<li key={r.id} onClick={() => lookupImei(r.serial)}>
+								<span>{r.serial}</span>
+								<small className='customer-picker-meta'>
+									{r.productoNombre} - {UNIT_STATUS_LABELS[r.status] || r.status}
+								</small>
+							</li>
+						))}
+					</ul>
+				)}
+				{imeiLookup && (
+					<div className='imei-lookup-result'>
+						<p><strong>{imeiLookup.serial}</strong> - {imeiLookup.productoNombre} - {UNIT_STATUS_LABELS[imeiLookup.status] || imeiLookup.status}</p>
+						{imeiLookup.invoiceId ? (
+							<p>Vendido en factura #{imeiLookup.invoiceId} ({imeiLookup.invoiceTitulo || 'sin titulo'}) - Cliente: {imeiLookup.customerNombre || 'sin cliente'}</p>
+						) : (
+							<p>Esta unidad aun no fue vendida.</p>
+						)}
+					</div>
+				)}
 			</div>
 
 			<div className='panel manual-entry-panel'>
@@ -234,16 +372,33 @@ export default function InventarioManager() {
 								onChange={(e) => setFormData({...formData, descripcion: e.target.value})}
 							/>
 						</div>
-						<div className='costs-form-row'>
-							<div className='input-group'>
-								<label>Cantidad</label>
+						<div className='input-group checkbox-group'>
+							<label>
 								<input
-									type='number'
-									step='0.01'
-									value={formData.cantidad}
-									onChange={(e) => setFormData({...formData, cantidad: e.target.value})}
+									type='checkbox'
+									checked={formData.serialTracked}
+									onChange={(e) => setFormData({...formData, serialTracked: e.target.checked, cantidad: ''})}
 								/>
-							</div>
+								{' '}Seguimiento por serie (IMEI)
+							</label>
+							{formData.serialTracked && (
+								<small className='form-hint'>
+									La cantidad se calcula automaticamente registrando IMEIs luego de crear el producto.
+								</small>
+							)}
+						</div>
+						<div className='costs-form-row'>
+							{!formData.serialTracked && (
+								<div className='input-group'>
+									<label>Cantidad</label>
+									<input
+										type='number'
+										step='0.01'
+										value={formData.cantidad}
+										onChange={(e) => setFormData({...formData, cantidad: e.target.value})}
+									/>
+								</div>
+							)}
 							<div className='input-group'>
 								<label>Stock Minimo</label>
 								<input
@@ -302,6 +457,7 @@ export default function InventarioManager() {
 						<tr>
 							<th>Nombre</th>
 							<th>SKU</th>
+							<th>Serie</th>
 							<th>Cantidad</th>
 							<th>Stock Min.</th>
 							<th>Costo Unit.</th>
@@ -313,7 +469,7 @@ export default function InventarioManager() {
 					</thead>
 					<tbody>
 						{loading ? (
-							<tr><td colSpan='9' className='empty-cell'>Cargando...</td></tr>
+							<tr><td colSpan='10' className='empty-cell'>Cargando...</td></tr>
 						) : pagedItems.length > 0 ? (
 							pagedItems.map((item) =>
 								editingId === item.id ? (
@@ -334,14 +490,25 @@ export default function InventarioManager() {
 												className='table-edit-input'
 											/>
 										</td>
-										<td data-label='Cantidad'>
+										<td data-label='Serie'>
 											<input
-												type='number'
-												step='0.01'
-												value={editForm.cantidad}
-												onChange={(e) => setEditForm({...editForm, cantidad: e.target.value})}
-												className='table-edit-input'
+												type='checkbox'
+												checked={editForm.serialTracked}
+												onChange={(e) => setEditForm({...editForm, serialTracked: e.target.checked, cantidad: ''})}
 											/>
+										</td>
+										<td data-label='Cantidad'>
+											{editForm.serialTracked ? (
+												<span title='Se calcula automaticamente segun las unidades en stock'>{item.cantidad}</span>
+											) : (
+												<input
+													type='number'
+													step='0.01'
+													value={editForm.cantidad}
+													onChange={(e) => setEditForm({...editForm, cantidad: e.target.value})}
+													className='table-edit-input'
+												/>
+											)}
 										</td>
 										<td data-label='Stock Min.'>
 											<input
@@ -390,9 +557,11 @@ export default function InventarioManager() {
 										</td>
 									</tr>
 								) : (
-									<tr key={item.id}>
+									<React.Fragment key={item.id}>
+									<tr>
 										<td data-label='Nombre'>{item.nombre}</td>
 										<td data-label='SKU'>{item.sku || '-'}</td>
+										<td data-label='Serie'>{item.serialTracked ? 'Si' : 'No'}</td>
 										<td
 											data-label='Cantidad'
 											className={isLowStock(item) ? 'low-stock-cell' : undefined}
@@ -433,18 +602,55 @@ export default function InventarioManager() {
 														Cancelar
 													</button>
 												</div>
+											) : registerUnitsId === item.id ? (
+												<div className='table-actions centered stock-adjust-inline'>
+													<textarea
+														rows='3'
+														placeholder='Un IMEI por linea'
+														value={registerSerialsText}
+														onChange={(e) => setRegisterSerialsText(e.target.value)}
+														className='table-edit-input'
+													/>
+													<button className='button-green' onClick={() => submitRegisterUnits(item.id)}>Guardar</button>
+													<button
+														className='btn-delete'
+														onClick={() => {
+															setRegisterUnitsId(null);
+															setRegisterSerialsText('');
+														}}
+													>
+														Cancelar
+													</button>
+												</div>
 											) : (
 												<div className='table-actions centered'>
 													<button className='btn-pill' onClick={() => startEdit(item)}>Editar</button>
-													<button
-														className='btn-pill'
-														onClick={() => {
-															setStockAdjustId(item.id);
-															setStockAdjustForm({delta: '', motivo: ''});
-														}}
-													>
-														Ajustar Stock
-													</button>
+													{item.serialTracked ? (
+														<>
+															<button
+																className='btn-pill'
+																onClick={() => {
+																	setRegisterUnitsId(item.id);
+																	setRegisterSerialsText('');
+																}}
+															>
+																Registrar IMEIs
+															</button>
+															<button className='btn-pill' onClick={() => toggleUnitsPanel(item)}>
+																{unitsPanelId === item.id ? 'Ocultar Unidades' : 'Ver Unidades'}
+															</button>
+														</>
+													) : (
+														<button
+															className='btn-pill'
+															onClick={() => {
+																setStockAdjustId(item.id);
+																setStockAdjustForm({delta: '', motivo: ''});
+															}}
+														>
+															Ajustar Stock
+														</button>
+													)}
 													<button
 														className='btn-delete'
 														onClick={() => handleDesactivar(item.id)}
@@ -456,10 +662,55 @@ export default function InventarioManager() {
 											)}
 										</td>
 									</tr>
+									{unitsPanelId === item.id && (
+										<tr className='units-panel-row'>
+											<td colSpan='10'>
+												{unitsLoading ? (
+													<p>Cargando unidades...</p>
+												) : units.length === 0 ? (
+													<p>No hay unidades registradas para este producto.</p>
+												) : (
+													<table className='orders-table units-subtable'>
+														<thead>
+															<tr>
+																<th>Serie</th>
+																<th>Estado</th>
+																<th>Factura</th>
+																<th>Fecha</th>
+																<th className='text-center'>Acciones</th>
+															</tr>
+														</thead>
+														<tbody>
+															{units.map((u) => (
+																<tr key={u.id}>
+																	<td data-label='Serie'>{u.serial}</td>
+																	<td data-label='Estado'>{UNIT_STATUS_LABELS[u.status] || u.status}</td>
+																	<td data-label='Factura'>{u.invoiceId ? `#${u.invoiceId}` : '-'}</td>
+																	<td data-label='Fecha'>{u.soldAt ? new Date(u.soldAt).toLocaleDateString('es-AR') : new Date(u.createdAt).toLocaleDateString('es-AR')}</td>
+																	<td className='text-center' data-label='Acciones'>
+																		{u.status === 'IN_STOCK' && (
+																			<>
+																				<button className='btn-pill' onClick={() => changeUnitStatus(u.id, 'DEFECTIVE')}>Marcar Defectuoso</button>
+																				<button className='btn-pill' onClick={() => changeUnitStatus(u.id, 'RETURNED')}>Marcar Devuelto</button>
+																			</>
+																		)}
+																		{(u.status === 'RETURNED' || u.status === 'DEFECTIVE') && (
+																			<button className='btn-pill' onClick={() => changeUnitStatus(u.id, 'IN_STOCK')}>Volver a Stock</button>
+																		)}
+																	</td>
+																</tr>
+															))}
+														</tbody>
+													</table>
+												)}
+											</td>
+										</tr>
+									)}
+									</React.Fragment>
 								)
 							)
 						) : (
-							<tr><td colSpan='9' className='empty-cell'>No hay productos en el inventario.</td></tr>
+							<tr><td colSpan='10' className='empty-cell'>No hay productos en el inventario.</td></tr>
 						)}
 					</tbody>
 				</table>

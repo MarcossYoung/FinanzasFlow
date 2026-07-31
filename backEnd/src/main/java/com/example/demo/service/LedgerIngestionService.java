@@ -219,7 +219,7 @@ public class LedgerIngestionService {
     private InvoiceCreateRequest toInvoiceRequest(LedgerExtraction extraction, Customer customer) {
         List<InvoiceLineItemRequest> lineItems = extraction.lineItems().stream()
                 .filter(row -> row != null && !isBlank(row.description()))
-                .map(row -> new InvoiceLineItemRequest(null, row.description().trim(), row.quantity(), row.unitPrice(), null))
+                .map(row -> new InvoiceLineItemRequest(null, row.description().trim(), row.quantity(), row.unitPrice(), null, null))
                 .toList();
         String title = !isBlank(extraction.titulo())
                 ? extraction.titulo().trim()

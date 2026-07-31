@@ -1,10 +1,11 @@
-import {useEffect, useState, useContext} from 'react';
+import {Fragment, useEffect, useState, useContext} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import axios from 'axios';
 import {BASE_URL} from '../api/config';
 import {UserContext} from '../UserProvider';
 import {INVOICE_STATUS_OPTIONS} from '../constants/invoiceStatus';
 import CustomerPicker from '../components/CustomerPicker';
+import ProductPicker from '../components/ProductPicker';
 
 export default function InvoiceEditForm() {
 	const {invoiceId} = useParams();
@@ -21,8 +22,8 @@ export default function InvoiceEditForm() {
 
 	useEffect(() => {
 		axios.get(`${BASE_URL}/api/invoices/${invoiceId}`, {headers: authHeaders()})
-			.then((invoiceRes) => {
-				const rows = invoiceRes.data.lineItems?.length
+			.then(async (invoiceRes) => {
+				const rawRows = invoiceRes.data.lineItems?.length
 					? invoiceRes.data.lineItems
 					: [
 							{
@@ -31,6 +32,32 @@ export default function InvoiceEditForm() {
 								unitPrice: invoiceRes.data.precio || '',
 							},
 					  ];
+
+				const rows = await Promise.all(rawRows.map(async (row) => {
+					const base = {
+						id: row.id,
+						description: row.description || '',
+						quantity: row.quantity ?? 1,
+						unitPrice: row.unitPrice ?? '',
+						productoId: row.productoId || null,
+						serialTracked: !!row.serialTracked,
+						inventoryUnitIds: row.unitIds || [],
+						availableUnits: [],
+					};
+					if (base.serialTracked && base.productoId) {
+						try {
+							const unitsRes = await axios.get(
+								`${BASE_URL}/api/inventario/${base.productoId}/units`,
+								{headers: authHeaders()},
+							);
+							base.availableUnits = unitsRes.data || [];
+						} catch (err) {
+							console.error('Error fetching units for line item', err);
+						}
+					}
+					return base;
+				}));
+
 				setInvoice({
 					...invoiceRes.data,
 					customerId: invoiceRes.data.customerId || '',
@@ -82,13 +109,20 @@ export default function InvoiceEditForm() {
 		}));
 	};
 
+	const emptyLineItem = () => ({
+		description: '',
+		quantity: 1,
+		unitPrice: '',
+		productoId: null,
+		serialTracked: false,
+		inventoryUnitIds: [],
+		availableUnits: [],
+	});
+
 	const addLineItem = () => {
 		setInvoice((prev) => ({
 			...prev,
-			lineItems: [
-				...prev.lineItems,
-				{description: '', quantity: 1, unitPrice: ''},
-			],
+			lineItems: [...prev.lineItems, emptyLineItem()],
 		}));
 	};
 
@@ -97,8 +131,68 @@ export default function InvoiceEditForm() {
 			...prev,
 			lineItems:
 				prev.lineItems.length === 1
-					? [{description: '', quantity: 1, unitPrice: ''}]
+					? [emptyLineItem()]
 					: prev.lineItems.filter((_, itemIndex) => itemIndex !== index),
+		}));
+	};
+
+	const updateLineItemDescription = (index, description) => {
+		setInvoice((prev) => ({
+			...prev,
+			lineItems: prev.lineItems.map((item, i) =>
+				i === index
+					? {...item, description, productoId: null, serialTracked: false, inventoryUnitIds: [], availableUnits: []}
+					: item,
+			),
+		}));
+	};
+
+	const selectLineItemProduct = async (index, product) => {
+		setInvoice((prev) => ({
+			...prev,
+			lineItems: prev.lineItems.map((item, i) =>
+				i === index
+					? {
+							...item,
+							description: product.nombre,
+							productoId: product.id,
+							serialTracked: !!product.serialTracked,
+							unitPrice: product.precioVenta ?? product.costoUnitario ?? item.unitPrice,
+							quantity: product.serialTracked ? 0 : item.quantity,
+							inventoryUnitIds: [],
+							availableUnits: [],
+					  }
+					: item,
+			),
+		}));
+		if (product.serialTracked) {
+			try {
+				const res = await axios.get(`${BASE_URL}/api/inventario/${product.id}/units`, {
+					headers: authHeaders(),
+				});
+				setInvoice((prev) => ({
+					...prev,
+					lineItems: prev.lineItems.map((item, i) =>
+						i === index ? {...item, availableUnits: res.data || []} : item,
+					),
+				}));
+			} catch (err) {
+				console.error('Error fetching units', err);
+			}
+		}
+	};
+
+	const toggleLineItemUnit = (index, unitId) => {
+		setInvoice((prev) => ({
+			...prev,
+			lineItems: prev.lineItems.map((item, i) => {
+				if (i !== index) return item;
+				const selected = item.inventoryUnitIds || [];
+				const next = selected.includes(unitId)
+					? selected.filter((id) => id !== unitId)
+					: [...selected, unitId];
+				return {...item, inventoryUnitIds: next, quantity: next.length};
+			}),
 		}));
 	};
 
@@ -153,6 +247,8 @@ export default function InvoiceEditForm() {
 					description: item.description.trim(),
 					quantity: Number(item.quantity || 0),
 					unitPrice: Number(item.unitPrice || 0),
+					productoId: item.productoId || null,
+					inventoryUnitIds: item.inventoryUnitIds || [],
 				})),
 			clientPhone: invoice.clientPhone,
 			fechaEntrega: invoice.fechaEntrega || null,
@@ -237,50 +333,76 @@ export default function InvoiceEditForm() {
 						<span></span>
 					</div>
 					{invoice.lineItems.map((item, index) => (
-						<div className='line-items-grid' key={item.id || index}>
-							<input
-								type='text'
-								value={item.description || ''}
-								onChange={(e) =>
-									updateLineItem(index, 'description', e.target.value)
-								}
-								required={index === 0}
-							/>
-							<input
-								type='number'
-								min='0'
-								step='0.001'
-								value={item.quantity || ''}
-								onChange={(e) =>
-									updateLineItem(index, 'quantity', e.target.value)
-								}
-							/>
-							<input
-								type='number'
-								min='0'
-								step='0.01'
-								value={item.unitPrice || ''}
-								onChange={(e) =>
-									updateLineItem(index, 'unitPrice', e.target.value)
-								}
-							/>
-							<div className='line-item-subtotal'>
-								{(
-									Number(item.quantity || 0) * Number(item.unitPrice || 0)
-								).toLocaleString('es-AR', {
-									style: 'currency',
-									currency: 'ARS',
-								})}
+						<Fragment key={item.id || index}>
+							<div className='line-items-grid'>
+								<ProductPicker
+									query={item.description || ''}
+									onQueryChange={(text) => updateLineItemDescription(index, text)}
+									onSelect={(product) => selectLineItemProduct(index, product)}
+									headers={authHeaders()}
+								/>
+								{item.serialTracked ? (
+									<span title='Se fija segun las unidades seleccionadas'>{item.quantity || 0}</span>
+								) : (
+									<input
+										type='number'
+										min='0'
+										step='0.001'
+										value={item.quantity || ''}
+										onChange={(e) =>
+											updateLineItem(index, 'quantity', e.target.value)
+										}
+									/>
+								)}
+								<input
+									type='number'
+									min='0'
+									step='0.01'
+									value={item.unitPrice || ''}
+									onChange={(e) =>
+										updateLineItem(index, 'unitPrice', e.target.value)
+									}
+								/>
+								<div className='line-item-subtotal'>
+									{(
+										Number(item.quantity || 0) * Number(item.unitPrice || 0)
+									).toLocaleString('es-AR', {
+										style: 'currency',
+										currency: 'ARS',
+									})}
+								</div>
+								<button
+									type='button'
+									className='line-item-remove'
+									onClick={() => removeLineItem(index)}
+									aria-label='Quitar item'
+								>
+									x
+								</button>
 							</div>
-							<button
-								type='button'
-								className='line-item-remove'
-								onClick={() => removeLineItem(index)}
-								aria-label='Quitar item'
-							>
-								x
-							</button>
-						</div>
+							{item.serialTracked && (
+								<div className='line-item-units-picker'>
+									{item.availableUnits.filter(
+										(u) => u.status === 'IN_STOCK' || u.invoiceLineItemId === item.id,
+									).length === 0 ? (
+										<small className='field-hint'>No hay unidades disponibles para este producto.</small>
+									) : (
+										item.availableUnits
+											.filter((u) => u.status === 'IN_STOCK' || u.invoiceLineItemId === item.id)
+											.map((u) => (
+												<label key={u.id} className='line-item-unit-option'>
+													<input
+														type='checkbox'
+														checked={(item.inventoryUnitIds || []).includes(u.id)}
+														onChange={() => toggleLineItemUnit(index, u.id)}
+													/>
+													{u.serial}
+												</label>
+											))
+									)}
+								</div>
+							)}
+						</Fragment>
 					))}
 					<div className='line-items-total'>
 						<span>Total</span>
