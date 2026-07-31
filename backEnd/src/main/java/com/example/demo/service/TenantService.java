@@ -87,6 +87,23 @@ public class TenantService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<MonthlyActivityCount> activityByMonthForTenant(Long tenantId) {
+        ensureTenant(tenantId);
+        LocalDateTime from = LocalDateTime.now()
+                .minusMonths(12)
+                .withDayOfMonth(1)
+                .withHour(0).withMinute(0).withSecond(0).withNano(0);
+        return activityRepo.countByYearMonthForTenant(tenantId, from).stream()
+                .map(row -> {
+                    int year = ((Number) row[0]).intValue();
+                    int month = ((Number) row[1]).intValue();
+                    long count = ((Number) row[2]).longValue();
+                    return new MonthlyActivityCount(String.format("%04d-%02d", year, month), count);
+                })
+                .toList();
+    }
+
     @Transactional
     public TenantOperationalSummary create(CreateTenantRequest request) {
         validateCreate(request);
